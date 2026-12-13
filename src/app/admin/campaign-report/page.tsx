@@ -1,0 +1,9 @@
+import { requireFundraiseAdmin } from '@/lib/phase2/admin';
+import { projectRecords,links,str,money } from '@/lib/phase2/project-data';
+import { ReviewPage,PageHeader,DataTable,DataRow,DataCell } from '@omelora/sunrise';
+export default async function Report(){
+ await requireFundraiseAdmin();
+ const [teams,fundraisers,donations]=await Promise.all([projectRecords('Teams History'),projectRecords('Team Fundraisers','Linked Project'),projectRecords('Donations','Linked Project')]);
+ const counts=new Map<string,number>();for(const d of donations){const id=str(d.fields['Givebutter Transaction ID']);if(id)counts.set(id,(counts.get(id)||0)+1);}
+ return <ReviewPage><PageHeader title="Campaign report"/><p>Duplicate transaction IDs and ambiguous fundraiser links are excluded from verified totals. Offline reports are not payments.</p><DataTable headers={['Participation','Goal','Verified','Offline reported','Remittance recorded']}>{teams.map(t=>{const ids=fundraisers.filter(f=>links(f.fields['Teams History']).length===1&&links(f.fields['Teams History']).includes(t.id)).map(f=>f.id);const total=donations.filter(d=>d.fields.Status==='Verified'&&links(d.fields['Linked Team Project']).length===1&&ids.includes(links(d.fields['Linked Team Project'])[0])&&(!str(d.fields['Givebutter Transaction ID'])||counts.get(str(d.fields['Givebutter Transaction ID']))===1)).reduce((sum,d)=>sum+Number(d.fields.Value||0),0);return <DataRow key={t.id}><DataCell>{str(t.fields.Key)||t.id}</DataCell><DataCell>{money(Number(t.fields['Goal Cents']||0)/100)}</DataCell><DataCell>{money(total)}</DataCell><DataCell>{money(Number(t.fields['Reported Cents']||0)/100)}</DataCell><DataCell>{t.fields['Funds Submitted']?'Yes':'No'}</DataCell></DataRow>})}</DataTable><p>Duplicate transaction IDs: {[...counts.values()].filter(n=>n>1).length}</p></ReviewPage>;
+}
