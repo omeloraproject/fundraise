@@ -1,3 +1,6 @@
+import { clubCampaigns, clubFundraiser } from "@/lib/phase2/givebutter-clubs";
+import { prisma } from "@/lib/prisma";
+import { createRecord } from "@/lib/airtable";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createDonation, fetchAllDonations, updateDonation } from "@/lib/airtable";
@@ -62,6 +65,10 @@ export async function POST(request: Request) {
   const data = payload.data ?? {};
 
   try {
+    return await prisma.$transaction(async tx=>{
+    const lock="fundraise:givebutter-webhook:v1";
+    await tx.$executeRaw`INSERT INTO "FundraiseRegistrationLock" ("key","updatedAt") VALUES (${lock},NOW()) ON CONFLICT ("key") DO NOTHING`;
+    await tx.$queryRaw`SELECT "key" FROM "FundraiseRegistrationLock" WHERE "key"=${lock} FOR UPDATE`;
     const donations = await fetchAllDonations();
 
     if (event === "transaction.succeeded") {
@@ -77,6 +84,24 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: true, ignored: "not a real Givebutter transaction" });
       }
 
+      const incomingCampaign = String((data.campaign as Record<string,unknown> | undefined)?.id ?? data.campaign_id ?? "");
+      const mapped = Object.entries(clubCampaigns()).find(([,c])=>c.campaignId===incomingCampaign);
+      if(mapped) {
+        const fundraiser=await clubFundraiser(mapped[0]);
+        if(!fundraiser) throw new Error("Club campaign requires reconciliation");
+        // Use the API response, not browser metadata or fuzzy matching, for club payments.
+        const response=await fetch(`https://api.givebutter.com/v1/transactions/${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${process.env.GIVEBUTTER_API_KEY}`,Accept:"application/json"},cache:"no-store"});
+        if(!response.ok)throw new Error("Transaction verification unavailable");
+        const body=await response.json();
+        const verified=body.data??body;
+        const verifiedCampaign=String(verified.campaign?.id??verified.campaign_id??"");
+        // Explicitly configure the API amount unit after inspecting a known transaction.
+        const unit=process.env.GIVEBUTTER_API_AMOUNT_UNIT;
+        const value=Number(verified.amount)/(unit==="cents"?100:1);
+        if(!["cents","dollars"].includes(unit||"")||String(verified.id)!==id||verifiedCampaign!==incomingCampaign||!["succeeded","success","paid"].includes(String(verified.status).toLowerCase())||!Number.isFinite(value)||value<=0||Math.round(value*100)!==Math.round(amount*100))throw new Error("Club payment requires reconciliation: API response mismatch");
+        await createRecord("Donations",{Value:value,Status:"Verified","Givebutter Transaction ID":id,"Linked Project":[fundraiser.projectId],"Linked Team Project":[fundraiser.id],"Donation Date":str(data.created_at)??new Date().toISOString(),Source:"Givebutter"},{typecast:true});
+        return NextResponse.json({ok:true,club:fundraiser.id});
+      }
       const campaignFilter = process.env.GIVEBUTTER_CAMPAIGN_ID;
       const campaign = (data.campaign ?? {}) as Record<string, unknown>;
       if (campaignFilter && String(campaign.id ?? data.campaign_id ?? "") !== campaignFilter) {
@@ -130,6 +155,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ ok: true, ignored: event || "unknown event" });
+    },{timeout:120000,maxWait:10000});
   } catch (error) {
     console.error("[givebutter webhook]", error instanceof Error ? error.message : error);
     // A 500 makes Givebutter retry later, which is what we want for Airtable outages.
