@@ -69,3 +69,13 @@ test('approved advisor access requires verified identity and current term',()=>{
  assert.equal(canAccessTeam('advisor@example.test','t',[],[{...advisor,access:'unverified'}],'2027-01-10'),false);
  assert.equal(canAccessTeam('advisor@example.test','other',[],[advisor],'2027-01-10'),false);
 });
+
+import { planRegistration } from '../src/lib/phase2/registration.ts';
+test('registration reuses campaign participation and never grants access',()=>{
+ const input={campaignId:'rec12345678901234',teamId:'recabcdefghijklmn',captainId:'recABCDEFGHIJKLMN',captainEmail:'a@example.test',idea:'Bake sale',method:'offline',goalCents:10000,eventDate:'2027-02-01'};
+ const first=planRegistration(input,[],[],'2027-01-01');
+ assert.equal(first.createParticipation,true);assert.equal(first.captainAccessStatus,'unverified');
+ const again=planRegistration(input,[{key:first.participationKey,id:'rec00000000000000',campaignId:input.campaignId,teamId:input.teamId}],[],'2027-01-01');
+ assert.equal(again.createParticipation,false);assert.equal(again.participationId,'rec00000000000000');
+ assert.throws(()=>planRegistration(input,[{key:first.participationKey,id:'rec00000000000000',campaignId:input.campaignId,teamId:input.teamId},{key:first.participationKey,id:'rec11111111111111',campaignId:input.campaignId,teamId:input.teamId}],[],'2027-01-01'));
+});
