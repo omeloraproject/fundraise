@@ -1,4 +1,4 @@
-import { assertCaptainCapacity, participationKey, validateFundraiser, type CaptainTerm } from './domain';
+import { assertCaptainCapacity, participationKey, validateFundraiser, type CaptainTerm } from './domain.ts';
 
 export type Registration = {
   campaignId: string; teamId: string; captainId: string; captainEmail: string;
