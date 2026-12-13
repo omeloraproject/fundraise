@@ -1,0 +1,3 @@
+import { ReviewPage, PageHeader, SectionCard } from '@omelora/sunrise';
+import { portalData } from '@/lib/phase2/portal-data';
+export default async function Invite({searchParams}:{searchParams:Promise<{token?:string}>}){await portalData();const {token}=await searchParams;return <ReviewPage><PageHeader title="Captain invitation"/><SectionCard><p>Share this link with the invited captain. It expires in seven days.</p>{token&&/^[a-f0-9]{64}$/.test(token)&&<a className="break-all underline" href={'/accept-captain?token='+token}>Open invitation (copy link address to share)</a>}<p>Only the invited email can accept.</p><a href="/portal/team" className="underline">Back to My Team</a></SectionCard></ReviewPage>}

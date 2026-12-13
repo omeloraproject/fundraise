@@ -17,6 +17,9 @@ const adminNavigation: NavigationItem[] = [
 
 const clubNavigation: NavigationItem[] = [
   { label: "Overview", path: "/portal", icon: Home, exact: true },
+  { label: "My Fundraiser", path: "/portal/fundraiser", icon: Wallet },
+  { label: "My Team", path: "/portal/team", icon: Users },
+  { label: "Resources", path: "/portal/resources", icon: ClipboardList },
 ];
 
 export function DashboardShell({
