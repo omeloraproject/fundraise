@@ -1,0 +1,65 @@
+// Auth.js / NextAuth models. Backs magic-link sign-in only — the app's real
+// data (people, hours, applications, activities) lives in Airtable.
+//
+// Postgres rather than SQLite: the magic-link provider has to write a
+// VerificationToken on request and read it back when the link is clicked, and
+// serverless hosts give each invocation a fresh, read-only filesystem.
+// https://authjs.dev/getting-started/adapters/prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Pooled connection for queries; Neon fronts it with PgBouncer.
+  url      = env("DATABASE_URL")
+  // Migrations need a direct connection — PgBouncer in transaction mode
+  // doesn't support the advisory locks and session state they rely on.
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
