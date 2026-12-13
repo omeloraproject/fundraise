@@ -81,8 +81,7 @@ export async function reviewRecruitment(input: {
       return { status: "Rejected" };
     }
 
-    if (status === "Approved") return { status: "Approved" };
-    if (status !== "Pending review") {
+    if (status !== "Pending review" && status !== "Approved") {
       throw new Error("Application is not pending");
     }
     if (input.affiliationConfirmed !== true) {
@@ -216,6 +215,7 @@ export async function reviewRecruitment(input: {
     )) throw new Error("Captain term identity mismatch");
 
     if (term && (
+      str(term.fields["Start Date"]) > now ||
       str(term.fields["Access Status"]).toLowerCase() === "revoked" ||
       (str(term.fields["End Date"]) && str(term.fields["End Date"]) <= now)
     )) throw new Error("Expired or revoked term requires manual review");

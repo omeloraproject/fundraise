@@ -24,7 +24,8 @@ const normalize = (s: string) =>
 
 export async function submitRecruitment(
   form: FormData,
-  verifiedEmail: string
+  verifiedEmail: string,
+  referral = ""
 ) {
   const email = normalize(verifiedEmail);
   const applicant = str(form.get('name'));
@@ -165,6 +166,10 @@ export async function submitRecruitment(
     if (eventDate) fields['Event Date'] = eventDate;
     if (team) fields.Team = [team.id];
     if (prospect) fields.Prospect = [prospect.id];
+    if (referral && prospect && str(prospect.fields['Referral Token']) === referral && links(prospect.fields['Liaison Term']).length === 1) {
+      fields['Liaison Term'] = links(prospect.fields['Liaison Term']);
+    }
+
 
     const recruitment = await createRecord('Recruitments', fields);
 
