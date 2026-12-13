@@ -1,10 +1,38 @@
+import { AuthCard, Button, Input } from "@omelora/sunrise";
 import { signIn } from '@/auth';
 export default function SignIn() {
   async function submit(formData: FormData) {
     'use server';
     const email = String(formData.get('email') || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter a valid email address');
-    await signIn('email', { email, redirectTo: '/portal' });
+    await signIn('email', { email, redirectTo: '/workspace' });
   }
-  return <main className="mx-auto max-w-md px-6 py-20"><h1 className="text-3xl font-semibold">Sign in to Fundraise</h1><p className="mt-3 text-muted-foreground">Captains and advisors use their own approved email address.</p><form action={submit} className="mt-8 space-y-4"><label className="block">Email<input name="email" type="email" required autoComplete="email" className="mt-2 w-full rounded border p-3" /></label><button className="rounded bg-primary px-5 py-3 text-primary-foreground">Send sign-in link</button></form></main>;
+  return (
+    <AuthCard
+      title="Sign in to Omelora Fundraise"
+      footer={
+        <>
+          Register your club to start fundraising.
+          <br />
+          <a href="/teams/register" className="font-medium text-primary underline underline-offset-2">
+            Register here
+          </a>
+        </>
+      }
+    >
+      <form action={submit} className="flex flex-col gap-5">
+        <Input
+          label="Email address"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          required
+        />
+        <Button type="submit" variant="primary" size="lg" className="w-full font-semibold shadow-sm">
+          Continue
+        </Button>
+      </form>
+    </AuthCard>
+  );
 }

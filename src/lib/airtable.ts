@@ -475,7 +475,7 @@ export async function createDonation(options: {
 }
 
 
-async function updateRecord<TFields extends object>(table: string, id: string, fields: TFields) {
+export async function updateRecord<TFields extends object>(table: string, id: string, fields: TFields) {
   const { apiKey, baseId } = getConfig();
   const res = await fetch(`${AIRTABLE_API_URL}/${baseId}/${encodeURIComponent(table)}/${id}`, {
     method: "PATCH",
