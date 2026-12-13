@@ -23,5 +23,5 @@ export async function clubFundraiser(id:string) {
  if(team.length!==1||history.length!==1)return null;
  const p=await getRecord<Record<string,unknown>>('Teams History',history[0]);
  if(!p||!links(p.fields.Team).includes(team[0])||!links(p.fields.Project).includes(projectId())||str(p.fields.Stage)!=='Registered')return null;
- return {id,teamId:team[0],projectId:projectId(),name:str(f.fields.Name),goal:Number(p.fields['Goal Cents']||0)/100,idea:str(p.fields['Fundraiser Idea']),checkout:clubCampaigns()[id]};
+ return {id,teamId:team[0],projectId:projectId(),name:str(f.fields.Name),goal:Number(p.fields['Goal Cents']||0)/100,idea:str(p.fields['Fundraiser Idea']),method:str(p.fields['Fundraiser Type']),checkout:clubCampaigns()[id]};
 }

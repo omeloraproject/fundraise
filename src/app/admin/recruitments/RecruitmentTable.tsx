@@ -48,7 +48,7 @@ export function RecruitmentTable({ applications, teams, writesEnabled }: {
 
   function decide(a: Application, decision: "approve" | "reject") {
     if (!window.confirm(decision === "approve"
-      ? "Approve this application and grant captain access?"
+      ? (teamId === "new" ? "Create this club and grant captain access?" : "Approve this application and grant captain access?")
       : "Reject this application?")) return;
 
     startTransition(async () => {
@@ -128,6 +128,7 @@ export function RecruitmentTable({ applications, teams, writesEnabled }: {
                           <select className="w-full rounded-md border bg-background p-2"
                             value={teamId} onChange={e => setTeamId(e.target.value)}>
                             <option value="">Select verified club</option>
+                            <option value="new">Create a new verified club</option>
                             {teams.filter(t => t.id === teamId ||
                               t.name.toLowerCase().includes(teamSearch.toLowerCase()))
                               .slice(0, 50).map(t => (

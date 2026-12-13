@@ -93,8 +93,21 @@ export async function reviewRecruitment(input: {
       throw new Error("Ambiguous team association");
     }
 
-    const teamId = existingTeamIds[0] || input.teamId || "";
-    if (existingTeamIds.length && input.teamId && input.teamId !== teamId) {
+    let teamId = existingTeamIds[0] || input.teamId || "";
+    if (teamId === "new" && !existingTeamIds.length) {
+      const clubName = str(fields["Club Name"]);
+      const location = str(fields["Club Location"]);
+      if (!clubName || !location || clubName.length > 200 || location.length > 200) throw new Error("Invalid club details");
+      const marker = "Created from application: " + application.id;
+      const teams = await listAllRecords<Fields>("Teams");
+      const prior = unique(teams.filter(t => str(t.fields.Notes) === marker), "new club reservation");
+      const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+      if (!prior && teams.some(t => normalize(str(t.fields["Team Name"])) === normalize(clubName))) throw new Error("Possible existing club; select it or reconcile manually");
+      const created = prior || await createRecord("Teams", {"Team Name":clubName, Status:"Approved", Notes:marker});
+      teamId = created.id;
+      await updateRecord("Recruitments", application.id, {Team:[teamId]});
+    }
+    if (existingTeamIds.length && input.teamId && input.teamId !== "new" && input.teamId !== teamId) {
       throw new Error("Application is already linked to another team");
     }
 
