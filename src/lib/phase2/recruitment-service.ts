@@ -147,7 +147,8 @@ export async function submitRecruitment(
       links(r.fields.Team).includes(team?.id || '')
     );
 
-    const prospect = matched.length === 1 ? matched[0] : null;
+    const referred = referral && /^[a-f0-9]{64}$/.test(referral) ? matched.filter(r=>str(r.fields['Referral Token'])===referral && links(r.fields['Liaison Term']).length===1) : [];
+    const prospect = referred.length===1 ? referred[0] : matched.length === 1 ? matched[0] : null;
 
     const fields: Fields = {
       Key: key,
