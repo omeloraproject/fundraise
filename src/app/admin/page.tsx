@@ -1,0 +1,20 @@
+import { redirect } from 'next/navigation';
+import { auth } from '@/auth';
+import { listAllRecords } from '@/lib/airtable';
+
+const links=(v:unknown):string[]=>Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'):[];
+const value=(v:unknown)=>typeof v==='string'?v:'';
+export default async function Admin(){
+ const session=await auth();if(!session?.user?.email)redirect('/signin');
+ const admins=(process.env.FUNDRAISE_ADMIN_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+ if(!admins.includes(session.user.email.toLowerCase()))redirect('/portal');
+ const [campaigns,history,teams,captains,advisors,contributions,recruitment]=await Promise.all([
+  listAllRecords<Record<string,unknown>>('Campaigns'),listAllRecords<Record<string,unknown>>('Teams History'),listAllRecords<Record<string,unknown>>('Teams'),
+  listAllRecords<Record<string,unknown>>('Captains History'),listAllRecords<Record<string,unknown>>('Advisors History'),listAllRecords<Record<string,unknown>>('Contributions'),listAllRecords<Record<string,unknown>>('Recruitment')]);
+ const campaign=campaigns.find(c=>c.fields.Key==='computer-lab-2027');
+ const participation=history.filter(h=>campaign&&links(h.fields.Campaign).includes(campaign.id));
+ const names=new Map(teams.map(t=>[t.id,value(t.fields['Team Name'])]));
+ const verified=contributions.filter(c=>campaign&&links(c.fields.Campaign).includes(campaign.id)&&c.fields.Status==='verified'&&c.fields.Mode==='live').reduce((sum,c)=>sum+(Number(c.fields['Gross Cents'])||0)-(Number(c.fields['Refund Cents'])||0),0);
+ const counts={targeted:recruitment.filter(r=>campaign&&links(r.fields.Campaign).includes(campaign.id)&&r.fields['Selection Status']==='Selected').length,registered:participation.length,meetingCompleted:participation.filter(p=>p.fields['Meeting Completed']).length,fundsSubmitted:participation.filter(p=>p.fields['Funds Submitted']).length};
+ return <main className="mx-auto max-w-6xl px-6 py-12"><h1 className="text-3xl font-semibold">Computer Lab campaign</h1><p className="mt-2 text-muted-foreground">Internal overview · January 1–February 28, 2027</p><div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{Object.entries({...counts,verifiedUSD:`$${(verified/100).toLocaleString()}`}).map(([key,n])=><div key={key} className="rounded-xl border p-5"><p className="text-sm capitalize text-muted-foreground">{key.replace(/([A-Z])/g,' $1')}</p><p className="mt-2 text-2xl font-semibold">{n}</p></div>)}</div><h2 className="mt-10 text-xl font-semibold">Teams requiring review</h2><div className="mt-4 overflow-x-auto"><table className="w-full text-left"><thead><tr><th className="border-b p-3">Team</th><th className="border-b p-3">Stage</th><th className="border-b p-3">Review</th><th className="border-b p-3">Captains</th><th className="border-b p-3">Advisors</th></tr></thead><tbody>{participation.map(p=>{const teamId=links(p.fields.Team)[0]||'';return <tr key={p.id}><td className="border-b p-3">{names.get(teamId)||teamId}</td><td className="border-b p-3">{value(p.fields.Stage)||'Unknown'}</td><td className="border-b p-3">{value(p.fields['Review Status'])||'Unknown'}</td><td className="border-b p-3">{captains.filter(c=>links(c.fields.Team).includes(teamId)).length}</td><td className="border-b p-3">{advisors.filter(a=>links(a.fields.Team).includes(teamId)).length}</td></tr>})}</tbody></table></div></main>;
+}

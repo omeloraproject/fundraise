@@ -13,3 +13,13 @@ Source: full Notion specification, read December 12, 2026. Campaign: January 1�
 9. P2: Roll out Claims → Sign Ups through table-ID compatibility updates in Bridge and omelora.org before renaming the live table. No production deploy authorized. Review People → Members separately.
 
 Verification: unit tests for accounting, registration/authorization, evidence freshness and migration idempotence; TypeScript, lint and production build without migrations or live transactions. Commit logical milestones; keep a repository development log suitable for GitHub.
+
+## Registration transaction decision
+
+A new Postgres reservation row serializes concurrent requests for each team/campaign. The Airtable participation and captain history writes happen while the database row is locked. Airtable and Postgres have no shared transaction, so each Airtable row uses a deterministic key and retries reconcile partial writes. Migration is additive and is not deployed by this branch.
+
+## December 13 implementation checkpoint
+
+Implemented: Bridge-pattern magic-link sign-in, restricted portal shell, existing-team registration with a Postgres row lock and deterministic Airtable participation/captain-history keys, pending captain approval, five-captain cap across pending and approved terms, and a protected internal campaign overview. TypeScript, lint, 15 domain tests and local production build pass. No live credentials, migrations, payments or outreach were used.
+
+Remaining before pilot: replace the manual Airtable team ID entry with a club picker; stage test database and run end-to-end registration/authentication retries; create advisor approval and captain invitation UI; add campaign referral attribution, activity evidence and 300-club selection; reconcile Phase 1 with source records; complete portal editing, poster downloads, payment submission and admin liaison/exception details; configure Fundraise Up sandbox/webhook and check remittance rules. Registration creates pending rows but cannot grant access until an administrator approves history records. The supplied office-hours recurrence should be checked in Google Calendar.

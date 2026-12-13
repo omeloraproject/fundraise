@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS "FundraiseRegistrationLock" (
+  "key" TEXT NOT NULL PRIMARY KEY,
+  "participationId" TEXT,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

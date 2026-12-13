@@ -63,3 +63,11 @@ model VerificationToken {
 
   @@unique([identifier, token])
 }
+
+// Serializes registration requests for a team and campaign before Airtable writes.
+// Reservation rows are retained for retry/reconciliation; no destructive migration.
+model FundraiseRegistrationLock {
+  key             String   @id
+  participationId String?
+  updatedAt       DateTime @updatedAt
+}

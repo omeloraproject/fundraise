@@ -3,7 +3,6 @@ import Resend from 'next-auth/providers/resend';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import { Resend as Mailer } from 'resend';
 import { prisma } from '@/lib/prisma';
-import { accessibleTeams } from '@/lib/phase2/access';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -23,8 +22,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async signIn({ user, email }) {
       if (email?.verificationRequest) return true;
-      if (!user.email) return false;
-      return (await accessibleTeams(user.email)).length > 0;
+      return !!user.email;
     },
   },
 });
