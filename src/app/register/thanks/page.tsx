@@ -1,3 +1,25 @@
-import { Card, CardContent } from "@omelora/sunrise";
-import { CheckCircle } from "lucide-react";
-export default function Thanks(){return <main className="min-h-screen bg-sunrise-50 px-4 py-10"><Card variant="outline" className="mx-auto max-w-2xl border-2"><CardContent className="space-y-5 p-2 sm:p-4"><CheckCircle className="mx-auto h-8 w-8 text-green-600"/><h1 className="text-center text-2xl font-semibold">You&apos;re one step closer!</h1><p>We&apos;ve received your club&apos;s registration. We&apos;re so excited to work with you!</p><p>Our team will review your information before your club can get started on Fundraise.</p><div className="space-y-3 border-t border-border pt-5"><h2 className="font-medium">In the meantime, here&apos;s what you can look forward to:</h2><ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground"><li>Inviting your fellow club leaders</li><li>Meeting with the Omelora team</li><li>Getting access to fundraising tools and project materials</li><li>Making a real impact together!</li></ul></div><a href="/workspace" className="text-sm font-medium text-primary underline">Check your registration status</a></CardContent></Card></main>;}
+import Link from "next/link";
+import { buttonClasses, textLink } from "@omelora/sunrise";
+import { Finished } from "@/components/signup/Finished";
+import { OFFICE_HOURS_URL, SUPPORT_EMAIL } from "@/lib/phase2/links";
+import { signUpProject } from "@/lib/phase2/signup-data";
+
+/** After a sign-up that we have to check first. */
+export default async function Thanks() {
+  const project = await signUpProject();
+  return (
+    <Finished
+      waiting
+      title="We got it!"
+      text="We need to check one thing before your club gets in. This happens when a club already has a captain, or has the same name as another one."
+      next={[
+        { title: "Watch your email", text: <>We&apos;ll email you when you&apos;re in. Did someone else in your club sign up first? Ask them for an invite, it&apos;s faster. Questions? Email <a className={textLink} href={"mailto:" + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>.</> },
+        { title: "Plan it with us", text: "Once you're in, you can book a short call, and we'll help with your idea and your date." },
+        { title: "Say hi while you wait", text: <>Come to <a className={textLink} href={OFFICE_HOURS_URL} target="_blank" rel="noopener noreferrer">office hours</a> on Saturdays, 8 to 9 p.m. Eastern.</> },
+      ]}
+    >
+      <Link href="/workspace" className={buttonClasses({ size: "lg" })}>See your sign-up</Link>
+      {project.chatUrl ? <a className={buttonClasses({ size: "lg", variant: "outline" })} href={project.chatUrl} target="_blank" rel="noopener noreferrer">Join the group chat</a> : null}
+    </Finished>
+  );
+}

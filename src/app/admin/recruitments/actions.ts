@@ -1,28 +1,30 @@
 "use server";
-import { revalidatePath } from "next/cache";
-import { reviewRecruitment } from "@/lib/phase2/approval-service";
+import { ReviewError, reviewRecruitment } from "@/lib/phase2/approval-service";
+import { openPageSoon } from "@/lib/phase2/club-pages";
+import { sendWelcomeSoon } from "@/lib/phase2/welcome-email";
+import { getClubOptions } from "@/lib/phase2/admin-data";
 import { requireFundraiseAdmin } from "@/lib/phase2/admin";
 
-export async function decideApplication(input: {
+/** Let a club in, or turn its sign-up down. */
+export async function decideSignUp(input: {
   applicationId: string;
   decision: "approve" | "reject";
-  affiliationConfirmed: boolean;
   teamId?: string;
 }) {
   await requireFundraiseAdmin();
-
-  if (process.env.FUNDRAISE_ENABLE_APPROVALS !== "true") {
-    return { ok: false, message: "Review writes are disabled until integration testing is complete." };
-  }
-
   try {
-    await reviewRecruitment(input);
-    revalidatePath("/admin");
-    revalidatePath("/admin/recruitments");
-    revalidatePath("/admin/teams");
-    return { ok: true, message: "Decision saved." };
+    const result = await reviewRecruitment({ ...input, affiliationConfirmed: true });
+    if (result.participationId) openPageSoon(result.participationId);
+    if (result.welcome) sendWelcomeSoon(result.welcome);
+    return { ok: true, message: input.decision === "approve" ? "Club approved. We're emailing them now." : "Sign-up declined." };
   } catch (error) {
-    console.error("Recruitment review failed", error);
-    return { ok: false, message: "Unable to save decision. Check the server log before retrying." };
+    console.error("Sign-up decision failed", error);
+    return { ok: false, message: error instanceof ReviewError || (error instanceof Error && /five active captains/.test(error.message)) ? error.message : "Couldn't save that. Try again." };
   }
+}
+
+/** Every club we know, loaded only when a sign-up has to be matched to one. */
+export async function loadClubs() {
+  await requireFundraiseAdmin();
+  return getClubOptions();
 }

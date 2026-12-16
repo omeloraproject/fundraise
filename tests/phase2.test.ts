@@ -79,3 +79,40 @@ test('registration reuses campaign participation and never grants access',()=>{
  assert.equal(again.createParticipation,false);assert.equal(again.participationId,'rec00000000000000');
  assert.throws(()=>planRegistration(input,[{key:first.participationKey,id:'rec00000000000000',campaignId:input.campaignId,teamId:input.teamId},{key:first.participationKey,id:'rec11111111111111',campaignId:input.campaignId,teamId:input.teamId}],[],'2027-01-01'));
 });
+
+import { checklist, nextStep, type ClubProgress } from '../src/lib/phase2/next-step.ts';
+test('a club always sees the right next step',()=>{
+ const start:ClubProgress={kickoffBooked:false,kickoffDone:false,eventDate:'',hasPage:true,raised:0,resultsSent:false,toSend:0,fundsSubmitted:false,cancelled:false,today:'2027-01-10',projectEnd:'2027-02-28'};
+ assert.equal(nextStep(start),'book-kickoff');
+ const booked={...start,kickoffBooked:true};
+ assert.equal(nextStep(booked),'pick-date');
+ const planned={...booked,eventDate:'2027-02-05'};
+ assert.equal(nextStep(planned),'share');
+ assert.equal(nextStep({...planned,hasPage:false}),'make-page');
+ assert.equal(nextStep({...planned,today:'2027-02-05'}),'share','the event day itself is still for sharing');
+ const after={...planned,today:'2027-02-06'};
+ assert.equal(nextStep(after),'results');
+ assert.equal(nextStep({...after,resultsSent:true,toSend:210}),'send-funds');
+ assert.equal(nextStep({...after,resultsSent:true,toSend:0}),'all-set','nothing left to send');
+ assert.equal(nextStep({...start,today:'2027-03-01'}),'results','the project is over even if they never picked a date');
+ assert.equal(nextStep({...start,fundsSubmitted:true}),'done');
+ assert.equal(nextStep({...after,cancelled:true}),'cancelled','a cancelled club is never asked how it went');
+ assert.equal(checklist({...booked,kickoffDone:true}).filter(s=>s.done).length,3);
+});
+
+import { requestsFor } from '../src/lib/phase2/requests.ts';
+test('requests stay open until an admin answers them',()=>{
+ const asked={'Help Request':'Call our principal','Help Asked':'2027-01-10','Cancel Reason':'Exams','Cancel Asked':'2027-01-11'};
+ assert.equal(requestsFor(asked).help?.note,'Call our principal');
+ assert.equal(requestsFor(asked).cancel?.note,'Exams');
+ assert.equal(requestsFor(asked).cancelled,'','asking to cancel closes nothing');
+ const answered=requestsFor({...asked,'Help Handled':'2027-01-12',Cancelled:'2027-01-12'});
+ assert.equal(answered.help,null);assert.equal(answered.cancel,null);assert.equal(answered.cancelReason,'Exams');
+ assert.equal(requestsFor({}).help,null);
+});
+
+import { eventDates } from '../src/app/portal/change/dates.ts';
+test('an event can only move to a day that is still ahead',()=>{
+ assert.deepEqual(eventDates('2027-01-01','2027-02-28','2026-12-15'),{min:'2027-01-01',max:'2027-02-28'});
+ assert.deepEqual(eventDates('2027-01-01','2027-02-28','2027-02-06'),{min:'2027-02-06',max:'2027-02-28'});
+});

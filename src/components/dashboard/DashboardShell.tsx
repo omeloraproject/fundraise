@@ -2,26 +2,36 @@
 
 import { AppShell } from "@omelora/sunrise";
 import type { NavigationItem } from "@omelora/sunrise";
-import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { Home, ClipboardList, Users, CalendarDays, Wallet } from "lucide-react";
-import type { ReactNode } from "react";
+import { BookOpen, CalendarDays, ClipboardList, HandHeart, Home, Link2, MessageCircle, Users, Wallet } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
 
 const adminNavigation: NavigationItem[] = [
   { label: "Overview", path: "/admin", icon: Home, exact: true },
-  { label: "Recruitments", path: "/admin/recruitments", icon: ClipboardList },
+  { label: "Recruitment", path: "/admin/recruitments", icon: ClipboardList },
+  { label: "Liaisons", path: "/admin/liaisons", icon: Link2 },
   { label: "Teams", path: "/admin/teams", icon: Users },
   { label: "Fundraisers", path: "/admin/fundraisers", icon: CalendarDays },
   { label: "Donations", path: "/admin/donations", icon: Wallet },
+  { label: "Chats", path: "/admin/chats", icon: MessageCircle },
 ];
 
 const clubNavigation: NavigationItem[] = [
   { label: "Overview", path: "/portal", icon: Home, exact: true },
-  { label: "Submit Funds", path: "/portal/funds", icon: Wallet },
-  { label: "My Fundraiser", path: "/portal/fundraiser", icon: Wallet },
+  { label: "My Fundraiser", path: "/portal/fundraiser", icon: HandHeart, aliases: ["/portal/poster", "/portal/results", "/portal/change"] },
   { label: "My Team", path: "/portal/team", icon: Users },
-  { label: "Resources", path: "/portal/resources", icon: ClipboardList },
+  { label: "Send Money", path: "/portal/funds", icon: Wallet },
+  { label: "Resources", path: "/portal/resources", icon: BookOpen },
 ];
+
+/** Loads each admin page ahead of the click, and stays on the project you picked. */
+function AdminLink({ href, ...props }: ComponentProps<typeof Link>) {
+  const project = useSearchParams().get("project");
+  const keep = project && href !== "/admin" && href !== "/admin/chats" ? "?project=" + encodeURIComponent(project) : "";
+  return <Link {...props} href={href + keep} prefetch />;
+}
 
 export function DashboardShell({
   children,
@@ -50,6 +60,7 @@ export function DashboardShell({
       logoUrl="https://images.fillout.com/orgid-737092/flowpublicid-uti4bix9xv/widgetid-default/uLyhUKhp6oTaSjVFoLd2M8/LOGO.png"
       pathname={pathname}
       navItems={admin ? adminNavigation : clubNavigation}
+      link={admin ? AdminLink : Link}
       displayName={displayName}
       email={email}
       initials={initials || "?"}

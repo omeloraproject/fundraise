@@ -7,7 +7,13 @@ import {
   getRecord,
   listAllRecords,
   escapeFormulaString,
+  updateRecord,
 } from '@/lib/airtable';
+import { approveSignUp } from './approval-service';
+import { openPageSoon } from './club-pages';
+import { clubFromLink } from './club-invite';
+import { projectId, today } from './project-data';
+import { sendWelcomeSoon } from './welcome-email';
 
 type Fields = Record<string, unknown>;
 
@@ -22,14 +28,21 @@ const links = (v: unknown): string[] =>
 const normalize = (s: string) =>
   s.trim().toLowerCase().replace(/\s+/g, ' ');
 
+/** Save a sign-up. Returns true if the club is in, false if it's waiting for an OK. */
 export async function submitRecruitment(
   form: FormData,
   verifiedEmail: string,
-  referral = ""
-) {
+  clubCode = ""
+): Promise<boolean> {
+  // The link decides the club. What the form says doesn't matter then.
+  const invited = clubCode ? await clubFromLink(clubCode) : null;
+  if (clubCode && invited?.projectId !== projectId()) {
+    throw new Error('This sign-up link is not valid');
+  }
+
   const email = normalize(verifiedEmail);
   const applicant = str(form.get('name'));
-  const teamId = str(form.get('teamId'));
+  const teamId = invited?.teamId ?? str(form.get('teamId'));
   const idea = str(form.get('idea'));
   const method = str(form.get('method'));
   const eventDate = str(form.get('eventDate'));
@@ -54,10 +67,7 @@ export async function submitRecruitment(
     throw new Error('Invalid fundraiser method');
   }
 
-  const project = await getRecord<Fields>(
-    'Projects',
-    process.env.FUNDRAISE_PROJECT_ID || 'recK4yJnH8E1buTX6'
-  );
+  const project = await getRecord<Fields>('Projects', projectId());
 
   if (!project || project.fields['Registration Open'] !== true) {
     throw new Error('Project registration is closed');
@@ -111,7 +121,7 @@ export async function submitRecruitment(
 
   const key = `application:${hash}`;
 
-  return prisma.$transaction(async tx => {
+  const { recruitmentId, declined } = await prisma.$transaction(async tx => {
     await tx.$executeRaw`
       INSERT INTO "FundraiseRegistrationLock" ("key","updatedAt")
       VALUES (${key},NOW())
@@ -131,24 +141,20 @@ export async function submitRecruitment(
       throw new Error('Duplicate application requires review');
     }
 
-    if (existing.length === 1) {
-      return { recruitmentId: existing[0].id };
-    }
+    const before = existing[0];
+    const declined = !!before && str(before.fields['Recruitment Status']) === 'Rejected';
+    if (before && !declined) return { recruitmentId: before.id, declined };
 
-    const prospects = team
-      ? await listAllRecords<Fields>('Recruitments', {
-          filterByFormula:
-            "LEFT({Key},7)='phase2:'",
-        })
+    const prospects = team && !invited
+      ? (await listAllRecords<Fields>('Recruitments', {
+          filterByFormula: `AND(LEFT({Key},12)!='application:',{Club Name}='${escapeFormulaString(clubName)}')`,
+        })).filter(r =>
+          links(r.fields.Project).includes(project.id) &&
+          links(r.fields.Team).includes(team.id)
+        )
       : [];
-
-    const matched = prospects.filter(r =>
-      links(r.fields.Project).includes(project.id) &&
-      links(r.fields.Team).includes(team?.id || '')
-    );
-
-    const referred = referral && /^[a-f0-9]{64}$/.test(referral) ? matched.filter(r=>str(r.fields['Referral Token'])===referral && links(r.fields['Liaison Term']).length===1) : [];
-    const prospect = referred.length===1 ? referred[0] : matched.length === 1 ? matched[0] : null;
+    const prospectId = invited?.recruitmentId ??
+      (prospects.length === 1 ? prospects[0].id : '');
 
     const fields: Fields = {
       Key: key,
@@ -161,19 +167,32 @@ export async function submitRecruitment(
       'Fundraiser Idea': idea,
       'Fundraiser Type': method,
       'Goal Cents': goal,
-      'Submitted Date': new Date().toISOString().slice(0, 10),
+      'Submitted Date': today(),
     };
 
     if (eventDate) fields['Event Date'] = eventDate;
     if (team) fields.Team = [team.id];
-    if (prospect) fields.Prospect = [prospect.id];
-    if (referral && prospect && str(prospect.fields['Referral Token']) === referral && links(prospect.fields['Liaison Term']).length === 1) {
-      fields['Liaison Term'] = links(prospect.fields['Liaison Term']);
+    if (prospectId) fields.Prospect = [prospectId];
+    if (invited?.liaisonTerms.length) fields['Liaison Term'] = invited.liaisonTerms;
+
+    if (before) {
+      // We said no before. Put their new answers back in the list for another look.
+      await updateRecord('Recruitments', before.id, { ...fields, 'Event Date': eventDate || null });
+      return { recruitmentId: before.id, declined };
     }
-
-
     const recruitment = await createRecord('Recruitments', fields);
-
-    return { recruitmentId: recruitment.id };
+    return { recruitmentId: recruitment.id, declined };
   }, { timeout: 30000 });
+
+  if (declined) return false;
+  try {
+    const result = await approveSignUp(recruitmentId, team?.id ?? 'new');
+    if (result.participationId) openPageSoon(result.participationId);
+    if (result.welcome) sendWelcomeSoon(result.welcome);
+    return result.status === 'Approved';
+  } catch (error) {
+    // The sign-up is saved. It shows up in Recruitment, waiting for an OK.
+    console.error('Could not let a club in by itself', { recruitmentId }, error);
+    return false;
+  }
 }

@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { ToastProvider } from "@omelora/sunrise";
 import type { ReactNode } from "react";
 
 export default async function AdminLayout({
@@ -22,7 +23,7 @@ export default async function AdminLayout({
 
   return (
     <DashboardShell email={email} name={session?.user?.name} admin>
-      {children}
+      <ToastProvider>{children}</ToastProvider>
     </DashboardShell>
   );
 }

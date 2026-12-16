@@ -34,14 +34,14 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
     <div className="flex min-h-screen flex-col bg-sunrise-50">
       <ProjectHeader />
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8">
-        <Link href={`/projects/${project.slug}`} className={`inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-border bg-background px-3.5 ${typography.button}`}>
+        <Link href={`/projects/${project.slug}`} className={`inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 ${typography.button}`}>
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Back to the project
         </Link>
-        <section className="mt-4 rounded-2xl border-2 border-border bg-background p-5 sm:p-7">
+        <section className="mt-4 rounded-2xl border border-border bg-background p-5 sm:p-7">
           <p className={`${typography.label} text-muted-foreground`}>Your gift to</p>
           <h1 className="mt-1 text-2xl font-semibold leading-tight text-foreground">{project.name}</h1>
-          <ul className="mt-5 divide-y divide-border rounded-xl border-2 border-border">
+          <ul className="mt-5 divide-y divide-border rounded-xl border border-border">
             {lines.map(({ id, quantity, item }) => (
               <li key={id} className="flex items-center justify-between gap-3 p-3">
                 <span className={`${typography.bodySmall} text-foreground`}>{quantity} × {item?.name ?? "Item"}</span>

@@ -1,167 +1,183 @@
 "use client";
-import { Fragment, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import {
-  ReviewPage, PageHeader, ReviewToolbar, ReviewPager,
-  DataTable, DataRow, DataCell, Button
+  Badge, Button, DataCell, DataRow, DetailField, Input, ReviewDialog, Select, useToast
 } from "@omelora/sunrise";
-import { decideApplication } from "./actions";
+import { AdminTable } from "@/components/dashboard/AdminTable";
+import { CopyButton } from "@/components/dashboard/CopyButton";
+import type { ClubStatus, TargetedClub } from "@/lib/phase2/admin-data";
+import { longDate } from "@/lib/format";
+import { clubLink } from "@/lib/phase2/club-links";
+import { methodLabel } from "@/lib/phase2/methods";
+import { decideSignUp, loadClubs } from "./actions";
 
-type Application = {
-  id: string; club: string; location: string;
-  applicant: string; email: string; status: string;
-  submitted: string; method: string; eventDate: string;
-  goal: number; proposal: string; teamId: string;
-};
+type Decision = "approve" | "reject";
+type ClubOption = { id: string; name: string; location: string };
 
-export function RecruitmentTable({ applications, teams, writesEnabled }: {
-  applications: Application[];
-  teams: { id: string; name: string }[];
-  writesEnabled: boolean;
+const STATUSES: ClubStatus[] = ["Not contacted", "Link sent", "Signed up", "Registered"];
+
+function Status({ status }: { status: ClubStatus }) {
+  const variant = status === "Registered" ? "success" : status === "Signed up" ? "primary" : status === "Not contacted" ? "outline" : "default";
+  return <Badge variant={variant}>{status}</Badge>;
+}
+
+export function RecruitmentTable({ clubs: saved, current }: {
+  clubs: TargetedClub[];
+  /** Links only work for the current project. */
+  current: boolean;
 }) {
-  const router = useRouter();
-  const [status, setStatus] = useState("Pending review");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [expanded, setExpanded] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
-  const [teamId, setTeamId] = useState("");
-  const [teamSearch, setTeamSearch] = useState("");
-  const [message, setMessage] = useState("");
-  const [busy, startTransition] = useTransition();
-
-  const filtered = applications.filter(a =>
-    (status === "All" || a.status === status) &&
-    [a.club, a.applicant, a.email, a.location].join(" ")
-      .toLowerCase().includes(search.trim().toLowerCase())
+  const [filter, setFilter] = useState("All");
+  const [openId, setOpenId] = useState("");
+  const { push } = useToast();
+  // Sign-ups you just decided on. The list changes right away and saving finishes
+  // behind it. If saving fails, the sign-up comes back by itself.
+  const [decided, setDecided] = useOptimistic(
+    {} as Record<string, Decision>,
+    (now, change: { id: string; decision: Decision }) => ({ ...now, [change.id]: change.decision })
   );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / 25));
-  const currentPage = Math.min(page, pageCount);
 
-  function open(a: Application) {
-    setExpanded(expanded === a.id ? "" : a.id);
-    setConfirmed(false);
-    setTeamId(a.teamId);
-    setTeamSearch("");
-    setMessage("");
-  }
-
-  function decide(a: Application, decision: "approve" | "reject") {
-    if (!window.confirm(decision === "approve"
-      ? (teamId === "new" ? "Create this club and grant captain access?" : "Approve this application and grant captain access?")
-      : "Reject this application?")) return;
-
+  function decide(id: string, decision: Decision, teamId: string) {
+    setOpenId("");
     startTransition(async () => {
-      const result = await decideApplication({
-        applicationId: a.id,
-        decision,
-        affiliationConfirmed: confirmed,
-        teamId
-      });
-      setMessage(result.message);
-      if (result.ok) router.refresh();
+      setDecided({ id, decision });
+      const result = await decideSignUp({ applicationId: id, decision, teamId: teamId || undefined })
+        .catch(() => ({ ok: false, message: "Couldn't save. Check your connection and try again." }));
+      push(result.message, result.ok ? "success" : "error");
     });
   }
 
+  const clubs = saved.flatMap((c): TargetedClub[] => {
+    const waiting = c.waiting.filter(w => !decided[w.id]);
+    if (waiting.length === c.waiting.length) return [c];
+    if (c.waiting.some(w => decided[w.id] === "approve")) return [{ ...c, waiting, status: "Registered" }];
+    if (waiting.length) return [{ ...c, waiting }];
+    return c.targeted ? [{ ...c, waiting, status: c.sentOn ? "Link sent" : "Not contacted" }] : [];
+  });
+  const open = clubs.find(c => c.id === openId);
+  const count = (status: string) => status === "All" ? clubs.length : clubs.filter(c => c.status === status).length;
+
+  return <>
+    <AdminTable
+      rows={filter === "All" ? clubs : clubs.filter(c => c.status === filter)}
+      headers={["Club", { label: "Liaison", hideBelow: "md" }, { label: "Status", hideBelow: "sm" }, ""]}
+      filters={["All", ...STATUSES].map(value => ({ value, label: `${value} ${count(value)}` }))}
+      filter={filter}
+      onFilter={setFilter}
+      searchLabel="Search clubs"
+      searchText={c => [c.name, c.location, c.liaison, ...c.waiting.map(w => w.applicant + " " + w.email)].join(" ")}
+      empty={filter === "All" ? "No clubs on this project's list yet." : `No clubs are marked "${filter}".`}
+    >
+      {c => (
+        <DataRow key={c.id}>
+          <DataCell className="font-medium">
+            {c.name}
+            {c.location ? <p className="text-sm font-normal text-muted-foreground">{c.location}</p> : null}
+            <div className="mt-1.5 sm:hidden"><Status status={c.status} /></div>
+          </DataCell>
+          <DataCell muted hideBelow="md">{c.liaison || "None"}</DataCell>
+          <DataCell hideBelow="sm"><Status status={c.status} /></DataCell>
+          <DataCell className="text-right">
+            {c.waiting.length
+              ? <Button size="sm" onClick={() => setOpenId(c.id)}>Review</Button>
+              : !current || c.status === "Registered" ? null
+              : c.hasTeam ? <CopyButton text={clubLink(c.id)} label="Copy link" />
+              : <span className="text-sm text-muted-foreground">Link a Team in Airtable first</span>}
+          </DataCell>
+        </DataRow>
+      )}
+    </AdminTable>
+    {open?.waiting[0] ? <SignUpDialog key={open.waiting[0].id} club={open} onClose={() => setOpenId("")} onDecide={decide} /> : null}
+  </>;
+}
+
+function SignUpDialog({ club, onClose, onDecide }: {
+  club: TargetedClub;
+  onClose: () => void;
+  onDecide: (id: string, decision: Decision, teamId: string) => void;
+}) {
+  const signUp = club.waiting[0];
+  const [teamId, setTeamId] = useState(signUp.teamId);
+  const [search, setSearch] = useState("");
+  const [options, setOptions] = useState<ClubOption[] | null>(null);
+  const query = search.trim().toLowerCase();
+  const matched = !!signUp.teamId;
+  const [declining, setDeclining] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  // Keep the keyboard inside the pop-up: focus starts here, Tab loops, Escape closes.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const dialog = box.current?.querySelector("dialog");
+    const items = () => [...(dialog?.querySelectorAll<HTMLElement>("button:not(:disabled),input,select") ?? [])];
+    items()[0]?.focus();
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") return onClose();
+      if (e.key !== "Tab") return;
+      const all = items();
+      const edge = e.shiftKey ? all[0] : all[all.length - 1];
+      if (document.activeElement !== edge && dialog?.contains(document.activeElement)) return;
+      e.preventDefault();
+      (e.shiftKey ? all[all.length - 1] : all[0])?.focus();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); opener?.focus(); };
+    // Only when the pop-up opens and closes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (matched) return;
+    let closed = false;
+    loadClubs().catch(() => []).then(clubs => { if (!closed) setOptions(clubs); });
+    return () => { closed = true; };
+  }, [matched]);
+
   return (
-    <ReviewPage>
-      <PageHeader title="Recruitments" actions={
-        <Button variant="outline" size="sm" onClick={() => router.refresh()}>Refresh</Button>
-      } />
-      <div>
-        <ReviewToolbar
-          options={[
-            { value: "Pending review", label: "Pending" },
-            { value: "Approved", label: "Approved" },
-            { value: "Rejected", label: "Rejected" },
-            { value: "All", label: "All" }
-          ]}
-          value={status}
-          onValueChange={v => { setStatus(v); setPage(1); setExpanded(""); }}
-          search={search}
-          onSearchChange={v => { setSearch(v); setPage(1); }}
-          searchLabel="Search applications"
-        />
-        <DataTable headers={["Club", "Applicant", "Goal", "Status", ""]}>
-          {!filtered.length && (
-            <tr><td colSpan={5} className="p-10 text-center text-muted-foreground">
-              No matching applications.
-            </td></tr>
-          )}
-          {filtered.slice((currentPage - 1) * 25, currentPage * 25).map(a => (
-            <Fragment key={a.id}>
-              <DataRow>
-                <DataCell>
-                  <p className="font-medium">{a.club}</p>
-                  <p className="text-xs text-muted-foreground">{a.location}</p>
-                </DataCell>
-                <DataCell>{a.applicant}</DataCell>
-                <DataCell>${a.goal.toLocaleString()}</DataCell>
-                <DataCell>{a.status}</DataCell>
-                <DataCell>
-                  <Button variant="outline" size="sm" onClick={() => open(a)}>
-                    {expanded === a.id ? "Close" : "Review"}
-                  </Button>
-                </DataCell>
-              </DataRow>
-              {expanded === a.id && (
-                <tr><td colSpan={5} className="space-y-4 bg-muted/20 p-5">
-                  <dl className="grid gap-3 sm:grid-cols-2">
-                    {[
-                      ["Email", a.email], ["Submitted", a.submitted],
-                      ["Method", a.method], ["Event date", a.eventDate]
-                    ].map(([label, value]) => (
-                      <div key={label}>
-                        <dt className="text-xs text-muted-foreground">{label}</dt>
-                        <dd>{value || "Not provided"}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="whitespace-pre-wrap">{a.proposal}</p>
-                  {a.status === "Pending review" && (
-                    <div className="space-y-3 border-t border-border pt-4">
-                      {!a.teamId && (
-                        <>
-                          <input className="w-full rounded-md border bg-background p-2"
-                            placeholder="Find existing club" value={teamSearch}
-                            onChange={e => setTeamSearch(e.target.value)} />
-                          <select className="w-full rounded-md border bg-background p-2"
-                            value={teamId} onChange={e => setTeamId(e.target.value)}>
-                            <option value="">Select verified club</option>
-                            <option value="new">Create a new verified club</option>
-                            {teams.filter(t => t.id === teamId ||
-                              t.name.toLowerCase().includes(teamSearch.toLowerCase()))
-                              .slice(0, 50).map(t => (
-                                <option key={t.id} value={t.id}>{t.name}</option>
-                              ))}
-                          </select>
-                        </>
-                      )}
-                      <label className="flex items-center gap-2">
-                        <input type="checkbox" checked={confirmed}
-                          onChange={e => setConfirmed(e.target.checked)} />
-                        I have verified the applicant and club affiliation.
-                      </label>
-                      <div className="flex gap-2">
-                        <Button disabled={busy || !confirmed || !teamId || !writesEnabled}
-                          onClick={() => decide(a, "approve")}>Approve</Button>
-                        <Button variant="outline" disabled={busy || !writesEnabled}
-                          onClick={() => decide(a, "reject")}>Reject</Button>
-                      </div>
-                      {!writesEnabled && <p className="text-xs text-muted-foreground">
-                        Review actions are disabled pending integration testing.
-                      </p>}
-                    </div>
-                  )}
-                  {message && <p role="status" className="text-sm">{message}</p>}
-                </td></tr>
-              )}
-            </Fragment>
-          ))}
-        </DataTable>
-        <ReviewPager page={currentPage} pageCount={pageCount}
-          onPageChange={v => { setPage(v); setExpanded(""); }} />
+    <div ref={box}><ReviewDialog
+      title={club.name}
+      badges={<Status status={club.status} />}
+      onClose={onClose}
+      footer={
+        <div className="grid grid-cols-2 gap-3 border-t border-border px-6 py-4">
+          <Button variant="destructive" size="lg" className="w-full" onClick={() => declining ? onDecide(signUp.id, "reject", teamId) : setDeclining(true)}>
+            <XCircle className="h-5 w-5" /> {declining ? "Yes, decline" : "Decline"}
+          </Button>
+          <Button size="lg" className="w-full" disabled={!teamId} onClick={() => onDecide(signUp.id, "approve", teamId)}>
+            <CheckCircle2 className="h-5 w-5" /> Approve
+          </Button>
+        </div>
+      }
+    >
+      {club.status === "Registered" ? <p className="mb-4 text-sm text-muted-foreground">This club is already in. Approving adds {signUp.applicant} as another captain.</p> : null}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <DetailField label="Name" value={signUp.applicant} />
+        <DetailField label="Email" value={signUp.email} />
+        <DetailField label="Location" value={club.location} />
+        <DetailField label="Signed up" value={longDate(signUp.submitted, "short")} />
+        <DetailField label="How they'll raise money" value={methodLabel(signUp.method)} />
+        <DetailField label="Event date" value={longDate(signUp.eventDate, "short") || "Not decided"} />
+        <DetailField label="Goal" value={"$" + signUp.goal.toLocaleString("en-US")} />
       </div>
-    </ReviewPage>
+      <div className="mt-6">
+        <DetailField label="Fundraiser idea">
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{signUp.idea || "—"}</p>
+        </DetailField>
+      </div>
+      {!signUp.teamId ? (
+        <div className="mt-6 space-y-4 border-t border-border pt-4">
+          <Input label="They typed in their club's name. Is it one we have?" name="club-search" placeholder="Search clubs"
+            value={search} onChange={e => setSearch(e.target.value)} />
+          <Select label="Club" name="club" value={teamId} onChange={e => setTeamId(e.target.value)}>
+            <option value="">{options ? "Choose a club" : "Loading clubs…"}</option>
+            <option value="new">Add as a new club</option>
+            {(options ?? [])
+              .filter(o => o.id === teamId || `${o.name} ${o.location}`.toLowerCase().includes(query))
+              .slice(0, 50)
+              .map(o => <option key={o.id} value={o.id}>{[o.name, o.location].filter(Boolean).join(", ")}</option>)}
+          </Select>
+        </div>
+      ) : null}
+    </ReviewDialog></div>
   );
 }

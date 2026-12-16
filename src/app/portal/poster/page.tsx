@@ -1,12 +1,33 @@
-import { clubCampaigns } from '@/lib/phase2/givebutter-clubs';
-import { listAllRecords } from '@/lib/airtable';
-import { links } from '@/lib/phase2/project-data';
-import { ReviewPage, PageHeader, SectionCard, SectionTitle } from '@omelora/sunrise';
-import { portalData } from '@/lib/phase2/portal-data';
-import { str } from '@/lib/phase2/project-data';
-import { PrintPoster } from './print-poster';
-export default async function Poster(){
- const teams=await portalData();
- const rows=await listAllRecords<Record<string,unknown>>('Team Fundraisers'); const campaigns=clubCampaigns();
- return <ReviewPage><PageHeader title="Fundraiser poster"/>{teams.map(t=><SectionCard key={t.id}><SectionTitle>{t.name}</SectionTitle>{t.participation.length===1?<PrintPoster donationUrl={rows.filter(r=>links(r.fields['Teams History']).includes(t.participation[0].id)&&links(r.fields['Linked Team']).includes(t.id)&&campaigns[r.id]).map(r=>'https://fundraise.omelora.org/give/'+r.id)[0]||''} team={t.name} idea={str(t.participation[0].fields['Fundraiser Idea'])} date={str(t.participation[0].fields['Event Date'])}/>:<p>Set up your campaign participation first.</p>}</SectionCard>)}</ReviewPage>;
+import Link from "next/link";
+import { Notice, PageHeader, ReviewPage, SectionCard, SectionTitle, buttonClasses } from "@omelora/sunrise";
+import { clubPageUrl } from "@/lib/phase2/club-links";
+import { portalData } from "@/lib/phase2/portal-data";
+import { longDate, str } from "@/lib/phase2/project-data";
+import { read } from "@/lib/phase2/tables";
+import { PrintPoster } from "./print-poster";
+
+export default async function Poster() {
+  const [teams, project] = await Promise.all([portalData(), read.currentProject()]);
+  return (
+    <ReviewPage width="md">
+      <PageHeader wrap title="Fundraiser poster" actions={<Link href="/portal/fundraiser" className={buttonClasses({ variant: "outline", size: "sm" })}>Back</Link>} />
+      {teams.map(t => {
+        const f = t.participation.length === 1 ? t.participation[0].fields : null;
+        return (
+          <SectionCard key={t.id}>
+            <SectionTitle>{t.name}</SectionTitle>
+            {f ? (
+              <PrintPoster
+                donationUrl={t.page?.code ? clubPageUrl(t.page.slug) : ""}
+                team={t.name}
+                project={str(project?.fields["Project Name"]).trim()}
+                idea={str(f["Fundraiser Idea"])}
+                date={longDate(str(f["Event Date"]))}
+              />
+            ) : <div className="mt-4"><Notice>Your club isn&apos;t set up for this project yet.</Notice></div>}
+          </SectionCard>
+        );
+      })}
+    </ReviewPage>
+  );
 }

@@ -1,25 +1,22 @@
+import { ReviewPage } from "@omelora/sunrise";
+import { AdminHeader } from "@/components/dashboard/AdminHeader";
 import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { projectRecords, str, links, money } from "@/lib/phase2/project-data";
-import { listAllRecords } from "@/lib/airtable";
-import { ManagementTable } from "@/components/dashboard/ManagementTable";
+import { getFundraisers, pickProject } from "@/lib/phase2/admin-data";
+import { methodLabel } from "@/lib/phase2/methods";
+import { longDate } from "@/lib/phase2/project-data";
+import { FundraisersTable } from "./FundraisersTable";
 
-export default async function FundraisersPage() {
+export default async function FundraisersPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
   await requireFundraiseAdmin();
-  const [fundraisers, teams] = await Promise.all([
-    projectRecords("Team Fundraisers", "Linked Project"),
-    listAllRecords<Record<string, unknown>>("Teams")
-  ]);
-  const names = new Map(teams.map(t => [t.id, str(t.fields["Team Name"])]));
-  return <ManagementTable title="Fundraisers"
-    headers={["Fundraiser", "Team", "Goal", "Date", "Status"]}
-    rows={fundraisers.map(r => ({
-      id: r.id,
-      cells: [
-        str(r.fields.Name),
-        names.get(links(r.fields["Linked Team"])[0]) || "Unassigned",
-        money(Number(r.fields["Fundraising Goal"]) || 0),
-        str(r.fields["Fundraiser Date"]) || str(r.fields["Preferred Date"]),
-        str(r.fields["Fundraiser Status"]) || str(r.fields.Status)
-      ]
-    }))} />;
+  const { projects, project } = await pickProject(searchParams);
+  const fundraisers = await getFundraisers(project.id);
+
+  return (
+    <ReviewPage>
+      <AdminHeader title="Fundraisers" projects={projects} projectId={project.id} />
+      <FundraisersTable key={project.id} query={project.current ? "" : "?project=" + project.id} fundraisers={fundraisers.map(f => ({
+        ...f, date: longDate(f.date, "short"), method: f.method ? methodLabel(f.method) : "",
+      }))} />
+    </ReviewPage>
+  );
 }

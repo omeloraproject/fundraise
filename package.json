@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3100",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
-    "@omelora/sunrise": "file:vendor/omelora-sunrise-0.3.72.tgz",
+    "@omelora/sunrise": "^0.5.0",
     "@prisma/client": "^5.22.0",
     "lucide-react": "^1.28.0",
     "next": "16.5.1",

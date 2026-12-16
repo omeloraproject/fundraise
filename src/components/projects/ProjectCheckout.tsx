@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
+import { GivebutterScript } from "@/components/give/GivebutterScript";
 import { ensureGivebutterEventBridge } from "@/lib/givebutter-events";
 import { GIVEBUTTER_WIDGET_ID } from "@/lib/givebutter";
 import { formatUsd } from "@/lib/format";
@@ -22,7 +23,7 @@ export function ProjectCheckout({ total, projectSlug }: { total: number; project
 
   if (finished) {
     return (
-      <div className="mt-5 rounded-xl border-2 border-border p-5 text-center">
+      <div className="mt-5 rounded-xl border border-border p-5 text-center">
         <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" aria-hidden />
         <p className="mt-2 text-lg font-semibold text-foreground">Thank you!</p>
         <p className={`${typography.bodySmall} mt-1 text-muted-foreground`}>
@@ -37,6 +38,7 @@ export function ProjectCheckout({ total, projectSlug }: { total: number; project
 
   return (
     <div className="mt-5">
+      <GivebutterScript />
       <p className={`${typography.bodySmall} mb-3 text-muted-foreground`}>
         Please keep the amount at {formatUsd(total)} and use the same email so we can match your gift to these items.
       </p>

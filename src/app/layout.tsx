@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import Script from "next/script";
-import { GIVEBUTTER_SCRIPT_SRC } from "@/lib/givebutter";
+import { Inter } from "next/font/google";
 import "./globals.css";
+
+// Same font setup as Bridge. Sunrise reads --font-inter.
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "Omelora Fundraise",
   description:
-    "Grab your Omelora volunteer fundraiser link and share it to raise support.",
+    "Fundraise with your club for Omelora's projects.",
 };
 
 export default function RootLayout({
@@ -15,9 +17,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body>
-        <Script src={GIVEBUTTER_SCRIPT_SRC} strategy="afterInteractive" />
+    <html lang="en" className={inter.variable}>
+      <body className="antialiased">
         {children}
       </body>
     </html>

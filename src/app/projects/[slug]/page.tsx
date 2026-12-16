@@ -71,10 +71,10 @@ export default async function ProjectPage({ params, searchParams }: Props) {
         <h2 id="how-heading" className={`${typography.sectionTitle} text-foreground`}>How your gift works</h2>
         <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="rounded-2xl border-2 border-border p-4">
+            <li key={step.title} className="rounded-2xl border border-border p-4">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-bridge-action text-sm font-semibold text-white">{index + 1}</span>
               <p className={`${typography.cardTitle} mt-3 text-foreground`}>{step.title}</p>
-              <p className={`${typography.bodySmall} mt-1 text-[#4A4A4A]`}>{step.body}</p>
+              <p className={`${typography.bodySmall} mt-1 text-muted-foreground`}>{step.body}</p>
             </li>
           ))}
         </ol>
@@ -83,10 +83,10 @@ export default async function ProjectPage({ params, searchParams }: Props) {
       {project.activities.length > 0 && (
         <section aria-labelledby="volunteer-heading">
           <h2 id="volunteer-heading" className={`${typography.sectionTitle} text-foreground`}>Volunteer for this project</h2>
-          <ul className="mt-4 divide-y divide-border rounded-2xl border-2 border-border">
+          <ul className="mt-4 divide-y divide-border rounded-2xl border border-border">
             {project.activities.map((activity) => (
               <li key={activity.id}>
-                <a href={activity.url} className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/60">
+                <a href={activity.url} className="flex items-center gap-3 p-4 transition-colors hover:bg-muted">
                   <div className="min-w-0 flex-1">
                     <p className={`${typography.cardTitle} text-foreground`}>{activity.title}</p>
                     <p className={`${typography.metadata} mt-0.5 text-muted-foreground`}>

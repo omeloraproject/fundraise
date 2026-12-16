@@ -1,26 +1,30 @@
+import { ReviewPage } from "@omelora/sunrise";
+import { AdminHeader } from "@/components/dashboard/AdminHeader";
 import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { projectRecords, str, links } from "@/lib/phase2/project-data";
-import { listAllRecords } from "@/lib/airtable";
-import { ManagementTable } from "@/components/dashboard/ManagementTable";
+import { getTeams, pickProject } from "@/lib/phase2/admin-data";
+import { resultsUrl } from "@/lib/phase2/club-links";
+import { longDate, money, today } from "@/lib/phase2/project-data";
+import { TeamsTable } from "./TeamsTable";
 
-export default async function TeamsPage() {
+export default async function TeamsPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
   await requireFundraiseAdmin();
-  const [participations, teams] = await Promise.all([
-    projectRecords("Teams History"),
-    listAllRecords<Record<string, unknown>>("Teams")
-  ]);
-  const names = new Map(teams.map(t => [t.id, str(t.fields["Team Name"])]));
-  return <ManagementTable title="Teams"
-    headers={["Team", "Stage", "Kickoff", "Review"]}
-    rows={participations.map(p => ({
-      id: p.id,
-      href: "/admin/teams/" + p.id,
-      cells: [
-        names.get(links(p.fields.Team)[0]) || "Unknown team",
-        str(p.fields.Stage),
-        p.fields["Meeting Completed"] ? "Completed" :
-          p.fields["Meeting Scheduled"] ? "Scheduled" : "Not scheduled",
-        str(p.fields["Review Status"])
-      ]
-    }))} />;
+  const { projects, project } = await pickProject(searchParams);
+  const teams = await getTeams(project.id);
+  const now = today();
+
+  return (
+    <ReviewPage>
+      <AdminHeader title="Teams" projects={projects} projectId={project.id} />
+      <TeamsTable key={project.id} query={project.current ? "" : "?project=" + project.id} teams={teams.map(t => ({
+        id: t.id, name: t.name, captains: t.captains.join(", "), raised: t.raised,
+        booked: longDate(t.kickoffBooked, "short"),
+        kickoff: longDate(t.kickoffDone, "short"),
+        funds: longDate(t.fundsSubmitted, "short"),
+        status: t.requests.cancelled ? "Cancelled" : t.requests.cancel ? "Wants to cancel" : t.requests.help ? "Needs help" : "",
+        note: t.fundsSubmitted || t.requests.cancelled ? "" : t.results ? `They have ${money(t.results.net)} to send`
+          : t.eventDate && t.eventDate < now ? "Waiting to hear how it went" : "",
+        resultsLink: !project.current && !t.results && !t.fundsSubmitted && !t.requests.cancelled ? resultsUrl(t.id) : "",
+      }))} />
+    </ReviewPage>
+  );
 }

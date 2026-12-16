@@ -1,31 +1,68 @@
-import { redirect } from 'next/navigation';
-import { listAllRecords } from '@/lib/airtable';
-import GuidedRegistration from './guided-registration';
-import { auth } from '@/auth';
-import { submitRecruitment } from '@/lib/phase2/recruitment-service';
+import { notFound, redirect } from "next/navigation";
+import { AuthCard } from "@omelora/sunrise";
+import { auth } from "@/auth";
+import { eventDates } from "@/app/portal/change/dates";
+import { AlreadyIn } from "@/components/signup/AlreadyIn";
+import { accessibleTeams } from "@/lib/phase2/access";
+import { getClubOptions } from "@/lib/phase2/admin-data";
+import { clubFromLink } from "@/lib/phase2/club-invite";
+import { isClubCode } from "@/lib/phase2/club-links";
+import { projectId, today } from "@/lib/phase2/project-data";
+import { submitRecruitment } from "@/lib/phase2/recruitment-service";
+import { clubsAlreadyIn, signUpProject } from "@/lib/phase2/signup-data";
+import { SignUpForm } from "./SignUpForm";
 
-export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ ref?: string }> }) {
-  const params = await searchParams;
-  const referral = typeof params.ref === 'string' && /^[a-f0-9]{64}$/.test(params.ref) ? params.ref : '';
-  const signin = '/signin?next=register' + (referral ? '&ref=' + referral : '');
-  const session=await auth(); if(!session?.user?.email)redirect(signin);
-  const records = await listAllRecords<Record<string, unknown>>('Teams');
-  const clubs = records
-    .filter(r => !['Rejected', 'Archived'].includes(String(r.fields.Status)))
-    .map(r => ({
-      id: r.id,
-      name: String(r.fields['Team Name'] || ''),
-      location: [r.fields.City, r.fields.State]
-        .filter(Boolean).join(', '),
-    }))
-    .filter(c => c.name)
-    .sort((a, b) => a.name.localeCompare(b.name));
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ club?: string }> }) {
+  const { club } = await searchParams;
+  const code = isClubCode(club) ? club : "";
+  const signin = "/signin?next=register" + (code ? "&club=" + code : "");
+  const email = (await auth())?.user?.email;
+  if (!email) redirect(signin);
 
-  async function submit(form:FormData){
-    'use server';
-    const session=await auth();if(!session?.user?.email)redirect(signin);
-    await submitRecruitment(form, session.user.email, referral);
-    redirect('/register/thanks');
+  const [invited, clubs, project, taken] = await Promise.all([
+    code ? clubFromLink(code) : null,
+    code ? [] : getClubOptions(),
+    signUpProject(),
+    clubsAlreadyIn(),
+  ]);
+  if (code && invited?.projectId !== projectId()) notFound();
+  if (!project.open) {
+    return (
+      <AuthCard title="Sign-ups aren't open yet">
+        <p className="text-center text-sm leading-relaxed text-muted-foreground">Check back soon to set up your club.</p>
+      </AuthCard>
+    );
   }
-  return <GuidedRegistration clubs={clubs} email={session.user.email} submit={submit} />;
+
+  if (invited && taken.has(invited.teamId)) {
+    if ((await accessibleTeams(email)).includes(invited.teamId)) redirect("/portal");
+    return <AuthCard title="Your club is already in"><AlreadyIn club={invited.name} signedIn /></AuthCard>;
+  }
+
+  /** Where to go next, or nothing if it didn't save. */
+  async function submit(form: FormData): Promise<string> {
+    "use server";
+    const email = (await auth())?.user?.email;
+    if (!email) return signin;
+    try {
+      return await submitRecruitment(form, email, code) ? "/register/welcome" : "/register/thanks";
+    } catch (error) {
+      console.error("Couldn't save a sign-up", error);
+      return "";
+    }
+  }
+
+  return (
+    <SignUpForm
+      clubs={clubs.map(c => ({ ...c, taken: taken.has(c.id) }))}
+      code={code}
+      club={invited?.name ?? ""}
+      email={email}
+      projectId={project.id}
+      share={project.share}
+      dates={eventDates(project.start, project.end, today())}
+      datesText={project.dates}
+      submit={submit}
+    />
+  );
 }

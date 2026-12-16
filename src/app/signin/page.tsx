@@ -1,25 +1,41 @@
-import { Card, CardContent, Button, Input } from "@omelora/sunrise";
-import { signIn } from "@/auth";
-export default async function SignIn({ searchParams }: { searchParams: Promise<{ next?: string; ref?: string }> }) {
-  const params = await searchParams;
-  const referral = typeof params.ref === "string" && /^[a-f0-9]{64}$/.test(params.ref) ? params.ref : "";
-  const registration = "/register" + (referral ? "?ref=" + referral : "");
-  const destination = params.next === "register" ? registration : "/workspace";
-  async function submit(formData: FormData) {
-    "use server";
-    const email = String(formData.get("email") || "").trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Enter a valid email address");
-    await signIn("email", { email, redirectTo: destination });
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { textLink } from "@omelora/sunrise";
+import { auth } from "@/auth";
+import { MagicLinkCard } from "@/components/MagicLinkCard";
+import { clubQuery } from "@/lib/phase2/club-links";
+
+/** Auth.js sends errors back here as ?error=…; tell the person what happened. */
+function authErrorMessage(code?: string): string | null {
+  if (!code) return null;
+  if (code === "Verification") {
+    return "That sign-in link expired or was already used. Enter your email to get a new one.";
   }
-  return <main className="flex min-h-screen items-center justify-center bg-sunrise-50 px-4 py-10">
-    <Card variant="elevated" className="w-full max-w-[440px] border border-border shadow-lg"><CardContent className="flex flex-col gap-6 p-2 sm:p-4">
-      <h1 className="text-center text-2xl font-semibold tracking-tight">{params.next === "register" ? "Verify your email" : "Welcome to Fundraise"}</h1>
-      <form action={submit} className="flex flex-col gap-4">
-        <Input label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
-        <p className="text-sm leading-relaxed text-muted-foreground">{params.next === "register" ? "Use your own email address. We will send you a secure link to continue your registration." : "Enter the email you registered with or received your invitation at. We will send you a link to sign in."}</p>
-        <Button type="submit" variant="primary" size="lg" className="w-full">Continue with email</Button>
-      </form>
-      <p className="text-center text-xs leading-relaxed text-muted-foreground">New to Fundraise? <a href={"/signup" + (referral ? "?ref=" + referral : "")} className="font-medium text-primary underline">Register your club</a></p>
-    </CardContent></Card>
-  </main>;
+  return "Sign-in didn't work. Enter your email to get a new link.";
+}
+
+export default async function SignIn({ searchParams }: {
+  searchParams: Promise<{ next?: string; club?: string; error?: string }>;
+}) {
+  const params = await searchParams;
+  const club = clubQuery(params.club);
+  const registering = params.next === "register";
+  const destination = registering ? "/register" + club : "/workspace";
+
+  // Someone who is already signed in has nothing to do here.
+  if ((await auth())?.user?.email) redirect(destination);
+
+  return (
+    <MagicLinkCard
+      title={registering ? "First, what's your email?" : "Sign in to Omelora Fundraise"}
+      callbackUrl={destination}
+      hint={registering ? "We'll send you a link to keep going. There's no password to remember." : undefined}
+      initialError={authErrorMessage(params.error)}
+      footer={registering ? (
+        <>Already set up your club? <Link href="/signin" className={textLink}>Sign in</Link>.</>
+      ) : (
+        <>This is for clubs that already signed up.<br />Not signed up yet? <Link href={"/signup" + club} className={textLink}>Sign up your club</Link>.</>
+      )}
+    />
+  );
 }

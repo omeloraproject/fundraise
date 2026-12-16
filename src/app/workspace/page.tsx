@@ -1,8 +1,16 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { accessibleTeams } from "@/lib/phase2/access";
-import { projectRecords, str } from "@/lib/phase2/project-data";
-import { ReviewPage, PageHeader } from "@omelora/sunrise";
+import { escapeFormulaString, listAllRecords } from "@/lib/airtable";
+import { links, projectId, str } from "@/lib/phase2/project-data";
+import Link from "next/link";
+import { AuthCard, buttonClasses } from "@omelora/sunrise";
+
+const STATUS: Record<string, string> = {
+  "Pending review": "We're checking one thing. We'll email you when you're in.",
+  Approved: "This club is in, but you don't have access. Ask your captain for an invite.",
+  Rejected: "We couldn't let this club in. Email us if you think that's a mistake.",
+};
 
 export default async function Workspace() {
   const session = await auth();
@@ -15,25 +23,22 @@ export default async function Workspace() {
 
   if ((await accessibleTeams(email)).length) redirect("/portal");
 
-  const applications = (await projectRecords("Recruitments"))
-    .filter(r => str(r.fields.Key).startsWith("application:") &&
-      str(r.fields["Applicant Email"]).trim().toLowerCase() === email);
+  const applications = (await listAllRecords<Record<string, unknown>>("Recruitments", {
+    filterByFormula: `AND(LEFT({Key},12)='application:',LOWER({Applicant Email})='${escapeFormulaString(email)}')`,
+  })).filter(r => links(r.fields.Project).includes(projectId()));
 
   return (
-    <ReviewPage>
-      <PageHeader title="Your registration" />
+    <AuthCard title={applications.length ? "Your sign-up" : "You're not in a club yet"}>
       {applications.map(a => (
-        <div key={a.id} className="rounded-lg border border-border p-4">
-          <p className="font-medium">{str(a.fields["Club Name"])}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {str(a.fields["Recruitment Status"])}
-          </p>
+        <div key={a.id} className="rounded-xl border border-border p-4">
+          <p className="text-sm font-medium text-foreground">{str(a.fields["Club Name"])}</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{STATUS[str(a.fields["Recruitment Status"])] ?? STATUS["Pending review"]}</p>
         </div>
       ))}
-      {!applications.length && <p>You have not registered a club yet.</p>}
-      <a className="text-sm font-medium underline" href="/teams/register">
-        Register your club
-      </a>
-    </ReviewPage>
+      {applications.length ? null : <p className="text-center text-sm leading-relaxed text-muted-foreground">Did your club already sign up? Ask your captain to invite you. If not, sign it up here.</p>}
+      <Link className={buttonClasses({ variant: applications.length ? "ghost" : "primary", size: applications.length ? "sm" : "lg", className: "w-full" })} href="/register">
+        {applications.length ? "Sign up another club" : "Sign up your club"}
+      </Link>
+    </AuthCard>
   );
 }

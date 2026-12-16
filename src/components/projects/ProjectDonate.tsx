@@ -40,7 +40,7 @@ function ItemCard({ item, inCart, onChange }: { item: ProjectItem; inCart: numbe
   const done = item.remaining === 0;
   const fundedPct = item.quantityNeeded > 0 ? Math.min(100, (item.funded / item.quantityNeeded) * 100) : 0;
   return (
-    <li className="flex gap-4 rounded-2xl border-2 border-border bg-background p-3.5">
+    <li className="flex gap-4 rounded-2xl border border-border bg-background p-3.5">
       <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-muted">
         {item.imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -64,7 +64,7 @@ function ItemCard({ item, inCart, onChange }: { item: ProjectItem; inCart: numbe
               <Plus className="h-4 w-4" aria-hidden /> Add
             </button>
           ) : (
-            <div className="inline-flex h-9 items-center rounded-lg border-2 border-border">
+            <div className="inline-flex h-9 items-center rounded-lg border border-input">
               <button type="button" onClick={() => onChange(-1)} aria-label={`Remove one ${item.name}`} className="flex h-full w-9 items-center justify-center hover:bg-muted">
                 <Minus className="h-4 w-4" />
               </button>
@@ -151,7 +151,7 @@ export function ProjectDonate(props: Props) {
           <h2 id="donate-items" className={`${typography.sectionTitle} text-foreground`}>Donate items</h2>
           <p className={`${typography.bodySmall} mt-1 text-muted-foreground`}>Choose what to give. Omelora buys each item and delivers it.</p>
           {items.length === 0 ? (
-            <p className={`${typography.body} mt-4 rounded-2xl border-2 border-border p-6 text-muted-foreground`}>Items for this project are coming soon.</p>
+            <p className={`${typography.body} mt-4 rounded-2xl border border-border p-6 text-muted-foreground`}>Items for this project are coming soon.</p>
           ) : (
             <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {items.map((item) => (
@@ -164,7 +164,7 @@ export function ProjectDonate(props: Props) {
         {props.outro}
       </div>
 
-      <aside id="gift-card" className="scroll-mt-6 rounded-2xl border-2 border-border bg-background p-5 lg:sticky lg:top-6">
+      <aside id="gift-card" className="scroll-mt-6 rounded-2xl border border-border bg-background p-5 lg:sticky lg:top-6">
         <div className="flex items-center gap-4">
           <ProgressRing percent={percent} />
           <div className="min-w-0">
@@ -194,8 +194,8 @@ export function ProjectDonate(props: Props) {
           )}
           {lines.length > 0 && (
             <div className="mt-3 space-y-2">
-              <input aria-label="Name (optional)" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Name (optional)" className="h-11 w-full rounded-lg border-2 border-border px-3 text-sm outline-none focus-visible:border-bridge-action" />
-              <input aria-label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Email for your receipt" className="h-11 w-full rounded-lg border-2 border-border px-3 text-sm outline-none focus-visible:border-bridge-action" />
+              <input aria-label="Name (optional)" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Name (optional)" className="h-11 w-full rounded-lg border border-input px-3 text-sm outline-none focus-visible:border-bridge-action" />
+              <input aria-label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Email for your receipt" className="h-11 w-full rounded-lg border border-input px-3 text-sm outline-none focus-visible:border-bridge-action" />
             </div>
           )}
           <button
@@ -207,7 +207,7 @@ export function ProjectDonate(props: Props) {
             {saving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
             {saving ? "Starting checkout…" : lines.length ? `Donate ${formatUsd(total)}` : "Donate items"}
           </button>
-          <button type="button" onClick={share} className={`mt-2.5 flex h-[52px] w-full items-center justify-center gap-2 rounded-full border-2 border-border ${typography.button} text-base text-foreground hover:bg-muted`}>
+          <button type="button" onClick={share} className={`mt-2.5 flex h-[52px] w-full items-center justify-center gap-2 rounded-full border border-input ${typography.button} text-base text-foreground hover:bg-muted`}>
             <Share2 className="h-4 w-4" aria-hidden />
             {copied ? "Link copied" : "Share"}
           </button>
@@ -227,7 +227,7 @@ export function ProjectDonate(props: Props) {
                   </span>
                   <div className="min-w-0">
                     <p className={`${typography.bodySmall} truncate font-medium text-foreground`}>{s.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="truncate text-sm text-muted-foreground">
                       {formatUsd(s.amount)} · {s.summary} · {formatRelativeTime(s.date)}
                     </p>
                   </div>

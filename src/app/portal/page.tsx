@@ -1,15 +1,91 @@
-import { Kickoff } from './kickoff';
-import { connection } from "next/server";
-import { ReviewPage, PageHeader, SectionCard, SectionTitle } from '@omelora/sunrise';
+import { Fragment } from 'react';
+import Link from 'next/link';
+import { BookOpen, HandHeart, LifeBuoy, Link2, Mail, MessageCircle, Users, Video } from 'lucide-react';
+import { eventDates } from './change/dates';
+import { SignOut } from './sign-out';
+import { NextStep } from './next-step';
+import { YourPage } from './your-page';
+import { DashboardPage, DashboardHeader, LinkCard, ProgressBar, SectionLabel, SummaryCard } from '@omelora/sunrise';
+import { GROUP_CHAT_URL, OFFICE_HOURS_URL, SUPPORT_EMAIL } from '@/lib/phase2/links';
+import { nextStep, type ClubProgress } from '@/lib/phase2/next-step';
 import { portalData } from '@/lib/phase2/portal-data';
-import { money, str } from '@/lib/phase2/project-data';
-export default async function Portal(){
- const teams=await portalData();
- const days=Math.max(0,Math.ceil((Date.parse('2027-02-28T23:59:59-05:00')-(await requestTime()))/86400000));
- return <ReviewPage><PageHeader title="Overview"/><nav className="flex flex-wrap gap-4 text-sm"><a className="underline" href="/portal/fundraiser">My Fundraiser</a><a className="underline" href="/portal/team">My Team</a><a className="underline" href="/portal/resources">Resources</a></nav>{teams.map(t=>{const p=t.participation.length===1?t.participation[0].fields:null;const goal=Number(p?.['Goal Cents']||0)/100;return <SectionCard key={t.id}><SectionTitle>{t.name}</SectionTitle><div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3"><div><p className="text-sm text-muted-foreground">Verified donations</p><p className="text-2xl font-semibold">{money(t.verified)}</p></div><div><p className="text-sm text-muted-foreground">Fundraising goal</p><p className="text-2xl font-semibold">{p?money(goal):'Not set'}</p></div><div><p className="text-sm text-muted-foreground">Days remaining</p><p className="text-2xl font-semibold">{days}</p></div></div>{goal>0&&<progress className="mt-4 w-full" value={Math.max(0,Math.min(t.verified,goal))} max={goal}/>}<p className="mt-4">{p?str(p['Fundraiser Idea'])||'Plan your fundraiser.':'No campaign participation yet.'}</p><a className="mt-3 inline-block underline" href="/portal/fundraiser">My Fundraiser</a>{p ? <Kickoff id={t.participation[0].id} editable={t.editable} scheduled={!!p['Meeting Scheduled']} completed={!!p['Meeting Completed']}/> : <p className="mt-4 text-sm">Kickoff tracking becomes available after campaign approval.</p>}</SectionCard>})}<SectionCard><SectionTitle>Resources and support</SectionTitle><div className="mt-3 flex flex-col gap-2"><a className="underline" href="about:blank">Book kickoff meeting</a><a className="underline" href="https://meet.google.com/vrc-qcpk-coo">Join Saturday office hours, 8–9 p.m. Eastern</a><a className="underline" href="https://ig.me/j/R0eD1X_8UJkpoYIA/">Join Instagram group chat</a><a className="underline" href="mailto:kyra@omelora.org">Contact Omelora</a></div></SectionCard></ReviewPage>;
+import { httpsUrl, longDate, money, str, today } from '@/lib/phase2/project-data';
+import { read } from '@/lib/phase2/tables';
+
+function Stat({ label, value }: { label: string; value: string | number }) {
+  return <div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{value}</p></div>;
 }
 
-async function requestTime() {
-  await connection();
-  return Date.now();
+export default async function Portal() {
+  const [teams, project] = await Promise.all([portalData(), read.currentProject()]);
+  const now = today();
+  const projectEnd = str(project?.fields['Campaign End']);
+  const projectName = str(project?.fields['Project Name']).trim() || 'Your fundraiser';
+  const days = projectEnd ? Math.max(0, Math.round((Date.parse(projectEnd) - Date.parse(now)) / 86400000)) : null;
+
+  return (
+    <DashboardPage>
+      <DashboardHeader title={teams.length === 1 ? teams[0].name : 'Your clubs'} />
+      {teams.map(t => {
+        const p = t.participation.length === 1 ? t.participation[0].fields : null;
+        const goal = Number(p?.['Goal Cents'] || 0) / 100;
+        const progress: ClubProgress | null = p && {
+          kickoffBooked: !!p['Meeting Scheduled'],
+          kickoffDone: !!p['Meeting Completed'],
+          eventDate: str(p['Event Date']),
+          hasPage: !!t.page?.code,
+          raised: t.verified,
+          resultsSent: !!t.results,
+          toSend: t.results?.net ?? 0,
+          fundsSubmitted: !!p['Funds Submitted'],
+          cancelled: !!t.requests.cancelled,
+          today: now,
+          projectEnd,
+        };
+        return (
+          <Fragment key={t.id}>
+            {progress ? (
+              <NextStep
+                id={t.participation[0].id}
+                club={teams.length > 1 ? t.name : ''}
+                editable={t.editable}
+                page={t.page}
+                bookingUrl={httpsUrl(project?.fields['Booking URL'])}
+                requests={t.requests}
+                dates={eventDates(str(project?.fields['Campaign Start']), projectEnd, now)}
+                progress={progress}
+              />
+            ) : null}
+            <SummaryCard title={teams.length === 1 ? projectName : `${t.name} for ${projectName}`} icon={<HandHeart className="h-4 w-4" />}>
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <Stat label="Raised so far" value={money(t.verified)} />
+                <Stat label="Goal" value={p ? money(goal) : 'Not set'} />
+                <Stat label="Event date" value={longDate(str(p?.['Event Date']), 'short') || 'Not set'} />
+                {days === null ? null : <Stat label="Days left to fundraise" value={days} />}
+              </div>
+              {goal > 0 ? <div className="mt-5"><ProgressBar value={t.verified} max={goal} label={`${money(t.verified)} of ${money(goal)} raised`} /></div> : null}
+              <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+                {p ? str(p['Fundraiser Idea']) || 'Add your fundraiser idea to get started.' : 'Your club isn\'t set up for this project yet. Email us if you think it should be.'}
+              </p>
+            </SummaryCard>
+            {progress && t.page?.code && !['share', 'cancelled'].includes(nextStep(progress)) ? <SummaryCard title="Your page" icon={<Link2 className="h-4 w-4" />} iconClassName="bg-pink-500"><YourPage id={t.participation[0].id} page={t.page} editable={t.editable} /></SummaryCard> : null}
+          </Fragment>
+        );
+      })}
+      <section className="flex flex-col gap-3">
+        <SectionLabel className="px-1">Plan your fundraiser</SectionLabel>
+        <LinkCard link={Link} href="/portal/fundraiser" title="My Fundraiser" description="Update your idea, goal and date" icon={<HandHeart className="h-5 w-5" />} iconClassName="bg-primary text-white" />
+        <LinkCard link={Link} href="/portal/team" title="My Team" description="Invite up to five captains" icon={<Users className="h-5 w-5" />} iconClassName="bg-violet-500 text-white" />
+        <LinkCard link={Link} href="/portal/resources" title="Resources" description="Project materials and your poster" icon={<BookOpen className="h-5 w-5" />} iconClassName="bg-green-500 text-white" />
+      </section>
+      <section className="flex flex-col gap-3">
+        <SectionLabel className="px-1">Get help</SectionLabel>
+        <LinkCard link={Link} href="/portal/change" title="Something changed?" description="Move your date, cancel or ask for help" icon={<LifeBuoy className="h-5 w-5" />} />
+        <LinkCard external href={OFFICE_HOURS_URL} title="Office hours" description="Saturdays, 8 to 9 p.m. Eastern" icon={<Video className="h-5 w-5" />} />
+        <LinkCard external href={GROUP_CHAT_URL} title="Instagram group chat" description="Updates from Omelora and other clubs" icon={<MessageCircle className="h-5 w-5" />} />
+        <LinkCard href={'mailto:' + SUPPORT_EMAIL} title="Email us" description={SUPPORT_EMAIL} icon={<Mail className="h-5 w-5" />} />
+      </section>
+      <SignOut />
+    </DashboardPage>
+  );
 }
