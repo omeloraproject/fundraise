@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
+import { listAllRecords, escapeFormulaString } from "@/lib/airtable";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import type { ReactNode } from "react";
 
@@ -20,8 +21,18 @@ export default async function PortalLayout({
 
   if (admins.includes(email)) redirect("/admin");
 
+  // The sign-in session often has no name, so show the one the captain gave us.
+  let name = session?.user?.name ?? null;
+  if (!name) {
+    const [captain] = await listAllRecords<{ Name?: string }>("Captains", {
+      filterByFormula: `LOWER({Email})='${escapeFormulaString(email)}'`,
+      fields: ["Name"],
+    }).catch(() => []);
+    name = (captain?.fields?.Name ?? "").trim() || null;
+  }
+
   return (
-    <DashboardShell email={email} name={session?.user?.name}>
+    <DashboardShell email={email} name={name}>
       {children}
     </DashboardShell>
   );

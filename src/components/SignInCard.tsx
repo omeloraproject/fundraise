@@ -17,27 +17,32 @@ export function SignInCard({ title, callbackUrl, footer, hint, initialError = nu
 }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "sent">("idle");
+  const [resent, setResent] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(initialError);
 
-  async function handleContinue(e: React.FormEvent) {
-    e.preventDefault();
+  async function send(wasSent: boolean) {
     const trimmed = email.trim().toLowerCase();
     if (!trimmed) return;
-
-    setStatus("loading");
+    if (!wasSent) setStatus("loading");
     setErrorMessage(null);
     try {
       const result = await signIn("email", { email: trimmed, redirect: false, redirectTo: callbackUrl });
       if (result?.error === "AccessDenied") {
-        setStatus("idle");
+        setStatus(wasSent ? "sent" : "idle");
         return setErrorMessage("We already sent you a few codes. Check your email, or try again in an hour.");
       }
       if (result?.error) throw new Error(result.error);
       setStatus("sent");
+      if (wasSent) setResent(true);
     } catch {
-      setStatus("idle");
+      setStatus(wasSent ? "sent" : "idle");
       setErrorMessage("Something went wrong sending your code. Try again.");
     }
+  }
+
+  function handleContinue(e: React.FormEvent) {
+    e.preventDefault();
+    void send(false);
   }
 
   return (
@@ -45,9 +50,11 @@ export function SignInCard({ title, callbackUrl, footer, hint, initialError = nu
       {status === "sent" ? (
         <div className="flex flex-col gap-3">
           <CodeForm email={email.trim()} next={callbackUrl} />
-          <Button variant="ghost" size="lg" className="w-full" onClick={() => setStatus("idle")}>
-            Use a different email
-          </Button>
+          {errorMessage ? <p className="text-sm text-destructive" role="alert">{errorMessage}</p> : null}
+          <div className="flex flex-col items-center gap-1 text-sm text-muted-foreground">
+            {resent ? <span>Sent. Use the newest code.</span> : <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => void send(true)}>Send a new code</button>}
+            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => { setStatus("idle"); setResent(false); setErrorMessage(null); }}>Use a different email</button>
+          </div>
         </div>
       ) : (
         <form onSubmit={handleContinue} className="flex flex-col gap-5">

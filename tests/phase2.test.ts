@@ -89,8 +89,8 @@ test('a club always sees the right next step',()=>{
  assert.equal(nextStep(start),'book-kickoff');
  const booked={...start,kickoffBooked:true};
  assert.equal(nextStep(booked),'pick-date');
- assert.equal(nextStep({...booked,eventDate:'2027-02-05'}),'add-idea');
- const planned={...booked,eventDate:'2027-02-05',hasIdea:true};
+ 
+ const planned={...booked,eventDate:'2027-02-05'};
  assert.equal(nextStep(planned),'share');
  assert.equal(nextStep({...planned,hasPage:false}),'make-page');
  assert.equal(nextStep({...planned,today:'2027-02-05'}),'share','the event day itself is still for sharing');

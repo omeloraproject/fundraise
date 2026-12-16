@@ -22,7 +22,11 @@ export default async function Portal() {
   const now = today();
   const projectEnd = str(project?.fields['Campaign End']);
   const projectName = str(project?.fields['Project Name']).trim() || 'Your fundraiser';
-  const days = projectEnd ? Math.max(0, Math.round((Date.parse(projectEnd) - Date.parse(now)) / 86400000)) : null;
+  const start = str(project?.fields['Campaign Start']);
+  // Before fundraising opens, count to the start; during, count to the end.
+  const window = !projectEnd ? null
+    : start && now < start ? { label: 'Fundraising starts', value: longDate(start, 'short') }
+    : { label: 'Days left to fundraise', value: Math.max(0, Math.round((Date.parse(projectEnd) - Date.parse(now)) / 86400000)) };
 
   return (
     <DashboardPage>
@@ -63,7 +67,7 @@ export default async function Portal() {
                 <Stat label="Raised so far" value={money(t.verified)} />
                 <Stat label="Goal" value={p ? money(goal) : 'Not set'} />
                 <Stat label="Event date" value={longDate(str(p?.['Event Date']), 'short') || 'Not set'} />
-                {days === null ? null : <Stat label="Days left to fundraise" value={days} />}
+                {window ? <Stat label={window.label} value={window.value} /> : null}
               </div>
               {goal > 0 ? <div className="mt-5"><ProgressBar value={t.verified} max={goal} label={`${money(t.verified)} of ${money(goal)} raised`} /></div> : null}
               <p className="mt-5 text-sm leading-relaxed text-muted-foreground">

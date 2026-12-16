@@ -11,7 +11,7 @@ export default async function Thanks() {
     <Finished
       waiting
       title="We got it!"
-      text="We need to check one thing before your club gets in. This happens when a club already has a captain, or has the same name as another one."
+      text="We check new clubs before they join, usually within a day. You'll get an email the moment you're in."
       next={[
         { title: "Watch your email", text: <>We&apos;ll email you when you&apos;re in. Did someone else in your club sign up first? Ask them for an invite, it&apos;s faster. Questions? Email <a className={textLink} href={"mailto:" + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>.</> },
         { title: "Plan it with us", text: "Once you're in, you can book a short call, and we'll help with your idea and your date." },

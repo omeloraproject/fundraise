@@ -185,6 +185,10 @@ export async function submitRecruitment(
   }, { timeout: 30000 });
 
   if (declined) return false;
+  // A club that used its own sign-up link joins right away. A cold sign-up — picked from
+  // the list or brand new, with no link — waits for a quick OK, so no one can join a club
+  // they don't run, and no made-up club name goes public on its own.
+  if (!clubCode) return false;
   try {
     const result = await approveSignUp(recruitmentId, team?.id ?? 'new');
     if (result.participationId) openPageSoon(result.participationId);

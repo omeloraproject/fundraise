@@ -17,7 +17,7 @@ export type ClubProgress = {
   projectEnd: string;
 };
 
-export type Step = "make-page" | "book-kickoff" | "pick-date" | "add-idea" | "share" | "results" | "send-funds" | "all-set" | "done" | "cancelled";
+export type Step = "make-page" | "book-kickoff" | "pick-date" | "share" | "results" | "send-funds" | "all-set" | "done" | "cancelled";
 
 /** The one thing a club should do now. */
 export function nextStep(c: ClubProgress): Step {
@@ -32,9 +32,7 @@ export function nextStep(c: ClubProgress): Step {
   }
   if (!c.kickoffBooked && !c.kickoffDone) return "book-kickoff";
   if (!c.eventDate) return "pick-date";
-  if (!c.hasPage) return "make-page";
-  // Their page tells people what they're doing, so that comes before sharing it.
-  return c.hasIdea ? "share" : "add-idea";
+  return c.hasPage ? "share" : "make-page";
 }
 
 /** The whole path, so a club can see how far along it is. */
