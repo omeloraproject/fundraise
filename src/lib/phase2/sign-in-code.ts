@@ -6,17 +6,21 @@ import { prisma } from "@/lib/prisma";
  * People sign in with a 6-digit code from their email. These limits keep a short code safe to use:
  * an email address gets 10 tries and 5 codes an hour, and only its newest code works.
  * The counts are kept as extra rows in VerificationToken, which expire by themselves.
+ * Their keys are hashes with no "@", so no email address someone types can ever match one and clear it.
  */
 const HOUR = 60 * 60 * 1000;
 const MAX_TRIES = 10;
 const MAX_CODES = 5;
 
-const tries = (email: string) => "tries:" + email;
-const codes = (email: string) => "codes:" + email;
+const tries = (email: string) => "tries#" + hash(email);
+const codes = (email: string) => "codes#" + hash(email);
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 /** Two people can get the same code, and tokens have to be unique, so the email is part of what we store. */
 const stored = (email: string, token: string) => hash(`${email}:${token}`);
 const normal = (email: string) => email.trim().toLowerCase();
+
+/** A plain email address: no spaces, quotes, colons, commas or second "@". */
+export const isPlainEmail = (email: string) => email.length <= 200 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(normal(email));
 
 export const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, "0");
 
@@ -28,7 +32,7 @@ async function allow(key: string, max: number) {
 }
 
 /** True if we can email this address another code now. */
-export const canSendCode = (email: string) => allow(codes(normal(email)), MAX_CODES);
+export const canSendCode = async (email: string) => isPlainEmail(email) && allow(codes(normal(email)), MAX_CODES);
 
 export type CodeCheck = "ok" | "wrong" | "locked";
 
@@ -49,6 +53,7 @@ export function withCodes(adapter: Adapter): Adapter {
   return {
     ...adapter,
     async createVerificationToken(made) {
+      if (!isPlainEmail(made.identifier)) throw new Error("Not an email address");
       await prisma.verificationToken.deleteMany({ where: { identifier: made.identifier } });
       await prisma.verificationToken.create({ data: { ...made, token: stored(made.identifier, made.token) } });
       return made;
