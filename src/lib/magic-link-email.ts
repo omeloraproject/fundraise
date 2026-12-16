@@ -303,3 +303,15 @@ export function magicLinkEmail(url: string): Email {
     footer: "If you didn\u2019t request this email, there\u2019s nothing to worry about, you can safely ignore it. This link is valid for 24 hours. Do not forward or share this email.",
   };
 }
+
+/** After the sign-up form on omelora.org. The link signs them in and adds their club. */
+export function finishSignUpEmail(url: string): Email {
+  return {
+    ...magicLinkEmail(url),
+    title: "Finish signing up your club",
+    preview: "One more click and your club is in.",
+    heading: "Finish signing up your club",
+    body: "Click the link below to join the project. It signs you in too, so there\u2019s no password to remember.",
+    button: "Join the project",
+  };
+}

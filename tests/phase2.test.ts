@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto';
 import { canEdit, canAccessTeam, assertCaptainCapacity, participationKey, verifiedTotals, validateAllocations, conversion, validateFundraiser, selectProspects, activityTier, verifiedLiaisonMatch, type Contribution, type CaptainTerm } from '../src/lib/phase2/domain.ts';
 import { verifySignature, transactionKey } from '../src/lib/phase2/payments.ts';
 import { classifyContact, contacted, planImport } from '../src/lib/phase2/backfill.ts';
+import { packSignUp, openSignUp } from '../src/lib/phase2/sign-up-token.ts';
 const payment: Contribution={key:'p1',campaignId:'c',teamId:'t',currency:'USD',mode:'live',status:'verified',grossCents:10000,refundCents:1000,feeCents:300,offlineReportKey:'cash1'};
 test('cash remittance and duplicate delivery count once, test/pending excluded',()=>{
  assert.deepEqual(verifiedTotals([payment,payment,{...payment,key:'p2',mode:'test'},{...payment,key:'p3',status:'pending'}],'c'),{receivedCents:9000,feeCents:300,netCents:8700});
@@ -115,4 +116,15 @@ import { eventDates } from '../src/app/portal/change/dates.ts';
 test('an event can only move to a day that is still ahead',()=>{
  assert.deepEqual(eventDates('2027-01-01','2027-02-28','2026-12-15'),{min:'2027-01-01',max:'2027-02-28'});
  assert.deepEqual(eventDates('2027-01-01','2027-02-28','2027-02-06'),{min:'2027-02-06',max:'2027-02-28'});
+});
+test('a sign-up link opens for a day and only if nobody changed it',()=>{
+ const before=process.env.AUTH_SECRET;process.env.AUTH_SECRET='test';
+ const signUp={projectId:'p',email:'a@example.test',name:'Ana',teamId:'t'},now=Date.UTC(2027,0,1),link=packSignUp(signUp,now);
+ assert.deepEqual(openSignUp(link,now+1000),signUp);
+ assert.equal(openSignUp(link,now+25*60*60*1000),null);
+ const [body,signature]=link.split('.');
+ const changed=Buffer.from(JSON.stringify({...signUp,email:'eve@example.test',expires:now*2})).toString('base64url');
+ for(const bad of ['',null,body,`${changed}.${signature}`,`${link}.x`])assert.equal(openSignUp(bad,now),null);
+ process.env.AUTH_SECRET='other';assert.equal(openSignUp(link,now),null);
+ if(before===undefined)delete process.env.AUTH_SECRET;else process.env.AUTH_SECRET=before;
 });
