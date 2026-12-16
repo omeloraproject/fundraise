@@ -3,8 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Sunrise ships TypeScript source; transpile it for the Next.js bundler
   transpilePackages: ["@omelora/sunrise"],
-  // omelora.org forwards /projects/* here (Next.js multi-zones). The prefix keeps
-  // this app's JS and CSS from colliding with omelora.org's own /_next files.
+  // Project pages are on omelora.org now.
+  async redirects() {
+    return [{ source: "/projects/:path*", destination: "https://www.omelora.org/projects/:path*", permanent: true }];
+  },
   assetPrefix: "/projects-static",
   // Pages already opened stay ready for a moment, so going back to one is instant.
   experimental: {
