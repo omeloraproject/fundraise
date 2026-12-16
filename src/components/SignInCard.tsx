@@ -4,11 +4,12 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { signIn } from "next-auth/react";
 import { AuthCard, Button, Input } from "@omelora/sunrise";
+import { CodeForm } from "@/components/CodeForm";
 
-/** Email sign-in card. Same steps and wording as Bridge's sign-in page. */
-export function MagicLinkCard({ title, callbackUrl, footer, hint, initialError = null }: {
+/** Sign in with a code we email. */
+export function SignInCard({ title, callbackUrl, footer, hint, initialError = null }: {
   title: string;
-  /** Where the link in the email takes them. */
+  /** Where they go once they're in. */
   callbackUrl: string;
   footer?: ReactNode;
   hint?: string;
@@ -27,24 +28,24 @@ export function MagicLinkCard({ title, callbackUrl, footer, hint, initialError =
     setErrorMessage(null);
     try {
       const result = await signIn("email", { email: trimmed, redirect: false, redirectTo: callbackUrl });
+      if (result?.error === "AccessDenied") {
+        setStatus("idle");
+        return setErrorMessage("We already sent you a few codes. Check your email, or try again in an hour.");
+      }
       if (result?.error) throw new Error(result.error);
       setStatus("sent");
     } catch {
       setStatus("idle");
-      setErrorMessage("Something went wrong sending the link. Try again.");
+      setErrorMessage("Something went wrong sending your code. Try again.");
     }
   }
 
   return (
-    <AuthCard title={status === "sent" ? "Check your email" : title} footer={footer}>
+    <AuthCard title={status === "sent" ? "Enter your code" : title} footer={footer}>
       {status === "sent" ? (
-        <div className="flex flex-col gap-5 text-center">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            We sent a magic link to{" "}
-            <span className="font-medium text-foreground">{email.trim()}</span>
-            . Open it on this device to finish signing in.
-          </p>
-          <Button variant="outline" size="lg" className="w-full" onClick={() => setStatus("idle")}>
+        <div className="flex flex-col gap-3">
+          <CodeForm email={email.trim()} next={callbackUrl} />
+          <Button variant="ghost" size="lg" className="w-full" onClick={() => setStatus("idle")}>
             Use a different email
           </Button>
         </div>
@@ -63,7 +64,7 @@ export function MagicLinkCard({ title, callbackUrl, footer, hint, initialError =
           />
           {errorMessage ? <p className="text-sm text-destructive" role="alert">{errorMessage}</p> : null}
           <Button type="submit" size="lg" className="w-full shadow-sm" disabled={status === "loading" || !email.trim()}>
-            {status === "loading" ? "Sending link…" : "Continue"}
+            {status === "loading" ? "Sending your code…" : "Continue"}
           </Button>
         </form>
       )}

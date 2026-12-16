@@ -1,6 +1,8 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { listAllRecords, updateRecord } from "@/lib/airtable";
 import { parseDollars } from "@/lib/format";
+import { realIdea } from "@/lib/phase2/idea";
 import { METHOD_LABELS } from "@/lib/phase2/methods";
 import { portalData } from "@/lib/phase2/portal-data";
 import { links, longDate, str } from "@/lib/phase2/project-data";
@@ -10,11 +12,27 @@ import { prisma } from "@/lib/prisma";
 type Answer = { ok: boolean; message: string };
 const no = (message: string): Answer => ({ ok: false, message });
 
+/** Save just the idea, and keep everything else as it is. */
+export async function saveIdea(id: string, idea: string): Promise<Answer> {
+  const p = (await portalData({ fresh: true })).flatMap(t => t.participation).find(p => p.id === id)?.fields;
+  if (!p) return no("This can't be changed here anymore. Email us and we'll help.");
+  if (!realIdea(String(idea ?? ""))) return no("Add your idea in a few words.");
+  const form = new FormData();
+  form.set("id", id);
+  form.set("idea", String(idea));
+  form.set("method", str(p["Fundraiser Type"]) || "hybrid");
+  form.set("goal", String(Number(p["Goal Cents"] || 0) / 100));
+  form.set("date", str(p["Event Date"]));
+  const answer = await saveFundraiser(form);
+  if (answer.ok) revalidatePath("/portal");
+  return answer;
+}
+
 export async function saveFundraiser(form: FormData): Promise<Answer> {
   const text = (name: string) => String(form.get(name) ?? "").trim();
   const [id, idea, method, date] = [text("id"), text("idea"), text("method"), text("date")];
   const goal = parseDollars(text("goal"));
-  if (!idea || idea.length > 2000) return no("Add your idea in a few words.");
+  if (!realIdea(idea) || idea.length > 2000) return no("Add your idea in a few words.");
   if (!Object.hasOwn(METHOD_LABELS, method)) return no("Pick how you'll raise money.");
   if (goal === null) return no("Enter your goal as a number, like 200.");
 

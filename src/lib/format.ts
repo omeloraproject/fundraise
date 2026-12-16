@@ -77,6 +77,13 @@ export function longDate(date: string, style: "long" | "short" = "long") {
   }).format(new Date(date));
 }
 
+/** "Pick a day from January 1 to February 28, 2027." */
+export function dateRange(min: string, max: string) {
+  const [from, to] = [longDate(min), longDate(max)];
+  if (!from || !to) return from ? `Pick a day from ${from} on.` : "";
+  return `Pick a day from ${min.slice(0, 4) === max.slice(0, 4) ? from.replace(/, \d{4}$/, "") : from} to ${to}.`;
+}
+
 /** Dollars typed into a box, like "250", "$12.50" or "1,200". Null if it isn't an amount. */
 export function parseDollars(typed: string): number | null {
   const text = typed.trim().replace(/^\$\s*/, "").replace(/,(?=\d{3}(\D|$))/g, "");

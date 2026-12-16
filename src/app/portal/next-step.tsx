@@ -9,11 +9,13 @@ import type { Requests } from "@/lib/phase2/requests";
 import { saveKickoff } from "./kickoff-actions";
 import { CopyLink } from "./invite/copy-link";
 import { PickDate } from "./pick-date";
+import { PickIdea } from "./pick-idea";
 import { makePage } from "./fundraiser/page-action";
 
 const WORDS = {
   "book-kickoff": ["Book your kickoff call", "It's a quick call with our team to plan your fundraiser. Come with questions!"],
   "pick-date": ["Pick your date", "When will you fundraise? Choose a date now. You can change it later."],
+  "add-idea": ["Pick your idea", "What will your club do? Movie night, bake sale, car wash? It goes on your page, so people know what they're giving to."],
   "make-page": ["Make your club's page", "It's where friends and family can give, and where you'll send what you collect."],
   share: ["Share your page", "Send it to family, friends and teachers. Every gift on it counts for your club."],
   results: ["Tell us how it went", "It takes two minutes. How much did you make, and who came?"],
@@ -60,6 +62,7 @@ export function NextStep({ id, club, editable, page, bookingUrl, requests, dates
         {step === "make-page" && editable ? (
           <form action={makePage}><input type="hidden" name="id" value={id} /><Button type="submit" size="lg">Make our page</Button></form>
         ) : null}
+        {step === "add-idea" && editable ? <PickIdea id={id} /> : null}
         {step === "share" && page ? <CopyLink label="Your club's page" url={clubPageUrl(page.slug)} /> : null}
         {step === "results" ? (
           <div className="flex flex-wrap items-center gap-3">

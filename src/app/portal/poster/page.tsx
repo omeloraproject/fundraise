@@ -1,3 +1,4 @@
+import { realIdea } from "@/lib/phase2/idea";
 import Link from "next/link";
 import { Notice, PageHeader, ReviewPage, SectionCard, SectionTitle, buttonClasses } from "@omelora/sunrise";
 import { clubPageUrl } from "@/lib/phase2/club-links";
@@ -21,7 +22,7 @@ export default async function Poster() {
                 donationUrl={t.page?.code ? clubPageUrl(t.page.slug) : ""}
                 team={t.name}
                 project={str(project?.fields["Project Name"]).trim()}
-                idea={str(f["Fundraiser Idea"])}
+                idea={realIdea(str(f["Fundraiser Idea"]))}
                 date={longDate(str(f["Event Date"]))}
               />
             ) : <div className="mt-4"><Notice>Your club isn&apos;t set up for this project yet.</Notice></div>}

@@ -1,4 +1,5 @@
 "use client";
+import { dateRange } from "@/lib/format";
 import { useState } from "react";
 import { Button, Input, Select, Textarea } from "@omelora/sunrise";
 import { METHOD_LABELS } from "@/lib/phase2/methods";
@@ -37,7 +38,7 @@ export function FundraiserForm({ id, editable, idea, method, goal, date, min, ma
         </Select>
         <div className="grid gap-5 sm:grid-cols-2">
           <Input label="Goal in dollars" name="goal" inputMode="decimal" required defaultValue={String(goal)} />
-          <Input label="Event date" name="date" type="date" min={min || undefined} max={max || undefined} defaultValue={date} />
+          <Input label="Event date" hint={min && max ? dateRange(min, max) : undefined} name="date" type="date" min={min || undefined} max={max || undefined} defaultValue={date} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit">{busy ? "Saving…" : "Save changes"}</Button>

@@ -5,6 +5,8 @@ import { canEdit, canAccessTeam, assertCaptainCapacity, participationKey, verifi
 import { verifySignature, transactionKey } from '../src/lib/phase2/payments.ts';
 import { classifyContact, contacted, planImport } from '../src/lib/phase2/backfill.ts';
 import { packSignUp, openSignUp } from '../src/lib/phase2/sign-up-token.ts';
+import { searchClubs } from '../src/lib/phase2/club-search.ts';
+import { NO_IDEA, realIdea } from '../src/lib/phase2/idea.ts';
 const payment: Contribution={key:'p1',campaignId:'c',teamId:'t',currency:'USD',mode:'live',status:'verified',grossCents:10000,refundCents:1000,feeCents:300,offlineReportKey:'cash1'};
 test('cash remittance and duplicate delivery count once, test/pending excluded',()=>{
  assert.deepEqual(verifiedTotals([payment,payment,{...payment,key:'p2',mode:'test'},{...payment,key:'p3',status:'pending'}],'c'),{receivedCents:9000,feeCents:300,netCents:8700});
@@ -83,11 +85,12 @@ test('registration reuses campaign participation and never grants access',()=>{
 
 import { checklist, nextStep, type ClubProgress } from '../src/lib/phase2/next-step.ts';
 test('a club always sees the right next step',()=>{
- const start:ClubProgress={kickoffBooked:false,kickoffDone:false,eventDate:'',hasPage:true,raised:0,resultsSent:false,toSend:0,fundsSubmitted:false,cancelled:false,today:'2027-01-10',projectEnd:'2027-02-28'};
+ const start:ClubProgress={kickoffBooked:false,kickoffDone:false,eventDate:'',hasIdea:false,hasPage:true,raised:0,resultsSent:false,toSend:0,fundsSubmitted:false,cancelled:false,today:'2027-01-10',projectEnd:'2027-02-28'};
  assert.equal(nextStep(start),'book-kickoff');
  const booked={...start,kickoffBooked:true};
  assert.equal(nextStep(booked),'pick-date');
- const planned={...booked,eventDate:'2027-02-05'};
+ assert.equal(nextStep({...booked,eventDate:'2027-02-05'}),'add-idea');
+ const planned={...booked,eventDate:'2027-02-05',hasIdea:true};
  assert.equal(nextStep(planned),'share');
  assert.equal(nextStep({...planned,hasPage:false}),'make-page');
  assert.equal(nextStep({...planned,today:'2027-02-05'}),'share','the event day itself is still for sharing');
@@ -127,4 +130,18 @@ test('a sign-up link opens for a day and only if nobody changed it',()=>{
  for(const bad of ['',null,body,`${changed}.${signature}`,`${link}.x`])assert.equal(openSignUp(bad,now),null);
  process.env.AUTH_SECRET='other';assert.equal(openSignUp(link,now),null);
  if(before===undefined)delete process.env.AUTH_SECRET;else process.env.AUTH_SECRET=before;
+});
+test('club search finds a school with a typo, and exact names come first',()=>{
+ const clubs=['Townsend Harris Key Club','Townsend Harris UNICEF','LaGuardia Key Club','Stuyvesant HS Key Club','Columbia UNICEF'].map(name=>({name,location:'New York, NY'}));
+ const top=(q:string)=>searchClubs(clubs,q)[0]?.name;
+ assert.equal(top('townsned haris key'),'Townsend Harris Key Club');
+ assert.equal(top('stuyvesent high school'),'Stuyvesant HS Key Club');
+ assert.equal(top('la guardia'),'LaGuardia Key Club');
+ assert.equal(top('laguardai'),'LaGuardia Key Club');
+ assert.equal(searchClubs(clubs,'unicef').length,2);
+ assert.deepEqual(searchClubs(clubs,'zzzqq'),[]);
+});
+test('a club without an idea shows no idea',()=>{
+ assert.equal(realIdea(NO_IDEA),'');
+ assert.equal(realIdea(' Movie night '),'Movie night');
 });

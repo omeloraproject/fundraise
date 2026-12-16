@@ -1,4 +1,5 @@
 "use client";
+import { dateRange } from "@/lib/format";
 import { useState } from "react";
 import { Button, Input, Notice, Textarea } from "@omelora/sunrise";
 import { askForHelp, askToCancel, keepGoing, moveDate } from "./actions";
@@ -76,7 +77,7 @@ export function ChangeForm({ id, date, dateText, min, max, canMove, canChangePla
             ))}
           </div>
 
-          {choice === "date" ? <Input key="date" label="New date" name="date" type="date" min={min} max={max || undefined} required defaultValue={date >= min ? date : ""} /> : null}
+          {choice === "date" ? <Input key="date" label="New date" hint={dateRange(min, max)} name="date" type="date" min={min} max={max || undefined} required defaultValue={date >= min ? date : ""} /> : null}
           {choice === "help" ? <Textarea key="help" label="What do you need?" name="help" rows={4} required maxLength={2000} defaultValue={help} placeholder="Our school hasn't approved the date yet. What should we do?" /> : null}
           {choice === "cancel" ? <Textarea key="cancel" label="What happened?" hint="A sentence is enough. We might be able to help." name="cancel" rows={4} required maxLength={2000} /> : null}
           {result && !result.ok ? <p role="alert" className="text-sm text-destructive">{result.message}</p> : null}

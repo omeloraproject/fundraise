@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button, Input } from "@omelora/sunrise";
+import { dateRange } from "@/lib/format";
 import { moveDate } from "./change/actions";
 
 /** Choose the event date without leaving the page. */
@@ -19,6 +20,7 @@ export function PickDate({ id, min, max }: { id: string; min: string; max: strin
 
   return (
     <form onSubmit={submit} className="max-w-sm">
+      <p className="mb-3 text-sm text-muted-foreground">{dateRange(min, max)}</p>
       <div className="flex items-end gap-3">
         <Input label="Event date" name="date" type="date" required min={min} max={max || undefined} disabled={busy} />
         <Button type="submit" className="h-11 shrink-0" disabled={busy}>{busy ? "Saving…" : "Save date"}</Button>

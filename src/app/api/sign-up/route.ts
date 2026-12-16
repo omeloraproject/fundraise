@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { signIn } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { getClubOptions } from "@/lib/phase2/admin-data";
 import { clubFromLink } from "@/lib/phase2/club-invite";
 import { clubsAlreadyIn, signUpProject } from "@/lib/phase2/signup-data";
@@ -8,15 +7,15 @@ import { packSignUp, type PendingSignUp } from "@/lib/phase2/sign-up-token";
 
 export const dynamic = "force-dynamic";
 
-const HOUR = 60 * 60 * 1000;
+const TOO_MANY = "We already sent you a few codes. Check your email, or try again in an hour.";
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const text = (v: unknown, max: number) => typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "";
 const no = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 /**
  * The sign-up form on each project page of omelora.org.
- * Checks the answers, then emails a link that signs the person in and finishes the sign-up (/register/finish).
- * Nothing is saved until they open it, so a wrong or made-up email never adds a club.
+ * Checks the answers, then emails a code. Entering it signs the person in and finishes the sign-up (/register/finish).
+ * Nothing is saved until they enter it, so a wrong or made-up email never adds a club.
  */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
@@ -54,15 +53,14 @@ export async function POST(request: Request) {
       signUp.clubLocation = clubLocation;
     }
 
-    // Links last a day, so this counts the ones sent in the last hour.
-    const sent = await prisma.verificationToken.count({ where: { identifier: signUp.email, expires: { gt: new Date(Date.now() + 23 * HOUR) } } });
-    if (sent >= 5) return no("We already sent you a few links. Check your email, or try again in an hour.", 429);
-
-    const to = await signIn("email", { email: signUp.email, redirect: false, redirectTo: "/register/finish?t=" + packSignUp(signUp) });
+    const next = "/register/finish?t=" + packSignUp(signUp);
+    const to = await signIn("email", { email: signUp.email, redirect: false, redirectTo: next });
+    if (typeof to === "string" && /[?&]error=AccessDenied/.test(to)) return no(TOO_MANY, 429);
     if (typeof to === "string" && /[?&]error=/.test(to)) throw new Error("The email didn't go out: " + to);
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, next });
   } catch (error) {
     console.error("Couldn't start a sign-up", error);
-    return no("We couldn't send your link. Try again in a minute.", 502);
+    if ((error as { type?: string } | null)?.type === "AccessDenied") return no(TOO_MANY, 429);
+    return no("We couldn't send your code. Try again in a minute.", 502);
   }
 }

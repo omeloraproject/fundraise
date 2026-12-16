@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { AuthCard, Button, buttonClasses } from '@omelora/sunrise';
 import Link from 'next/link';
 import { auth, signOut } from '@/auth';
-import { MagicLinkCard } from '@/components/MagicLinkCard';
+import { SignInCard } from '@/components/SignInCard';
 import { acceptCaptain } from '@/app/portal/invite/actions';
 import { findInvite } from '@/lib/phase2/invites';
 
@@ -18,7 +18,7 @@ export default async function Accept({ searchParams }: { searchParams: Promise<{
   const here = '/accept-captain?token=' + token;
   const email = (await auth())?.user?.email?.trim().toLowerCase();
   const title = `Join ${invite.club}`;
-  if (!email) return <MagicLinkCard title={title} callbackUrl={here} hint={`${invite.from || 'Your captain'} invited you to help run the club's fundraiser. Use the email they invited.`} />;
+  if (!email) return <SignInCard title={title} callbackUrl={here} hint={`${invite.from || 'Your captain'} invited you to help run the club's fundraiser. Use the email they invited.`} />;
 
   if (email !== invite.email) {
     return (

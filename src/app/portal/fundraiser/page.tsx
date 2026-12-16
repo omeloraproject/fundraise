@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Notice, PageHeader, ReviewPage, SectionCard, SectionTitle, buttonClasses } from '@omelora/sunrise';
 import { portalData } from '@/lib/phase2/portal-data';
 import { str, today } from '@/lib/phase2/project-data';
+import { realIdea } from '@/lib/phase2/idea';
 import { read } from '@/lib/phase2/tables';
 import { OtherFundraisers } from './OtherFundraisers';
 import { FundraiserForm } from './FundraiserForm';
@@ -40,7 +41,7 @@ export default async function Fundraiser() {
             <FundraiserForm
               id={participation.id}
               editable={t.editable}
-              idea={str(f['Fundraiser Idea'])}
+              idea={realIdea(str(f['Fundraiser Idea']))}
               method={str(f['Fundraiser Type']) || 'donation'}
               goal={Number(f['Goal Cents'] || 0) / 100}
               date={str(f['Event Date'])}

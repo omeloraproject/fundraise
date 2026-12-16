@@ -5,6 +5,7 @@ import { createForm } from "@/lib/givebutter-api";
 import { prisma } from "@/lib/prisma";
 import { teamNames, verifiedGifts } from "./admin-data";
 import { rowsFor } from "./fundraiser-rows";
+import { realIdea } from "./idea";
 import { links, str } from "./project-data";
 import { read } from "./tables";
 
@@ -137,7 +138,7 @@ export async function getClubPage(slug: string) {
     code: str(row.fields["Givebutter Code"]),
     cancelled: !!participation.fields.Cancelled,
     name,
-    idea: str(participation.fields["Fundraiser Idea"]),
+    idea: realIdea(str(participation.fields["Fundraiser Idea"])),
     eventDate: str(participation.fields["Event Date"]),
     goal: num(participation.fields["Goal Cents"]) / 100,
     raised: gifts.reduce((cents, d) => cents + Math.round(num(d.fields.Value) * 100), 0) / 100,

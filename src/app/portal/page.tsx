@@ -11,6 +11,7 @@ import { nextStep, type ClubProgress } from '@/lib/phase2/next-step';
 import { portalData } from '@/lib/phase2/portal-data';
 import { httpsUrl, longDate, money, str, today } from '@/lib/phase2/project-data';
 import { read } from '@/lib/phase2/tables';
+import { realIdea } from '@/lib/phase2/idea';
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return <div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{value}</p></div>;
@@ -33,6 +34,7 @@ export default async function Portal() {
           kickoffBooked: !!p['Meeting Scheduled'],
           kickoffDone: !!p['Meeting Completed'],
           eventDate: str(p['Event Date']),
+          hasIdea: !!realIdea(str(p['Fundraiser Idea'])),
           hasPage: !!t.page?.code,
           raised: t.verified,
           resultsSent: !!t.results,
@@ -65,7 +67,7 @@ export default async function Portal() {
               </div>
               {goal > 0 ? <div className="mt-5"><ProgressBar value={t.verified} max={goal} label={`${money(t.verified)} of ${money(goal)} raised`} /></div> : null}
               <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-                {p ? str(p['Fundraiser Idea']) || 'Add your fundraiser idea to get started.' : 'Your club isn\'t set up for this project yet. Email us if you think it should be.'}
+                {p ? realIdea(str(p['Fundraiser Idea'])) || 'You haven\'t picked an idea yet. We\'ll help you choose one on your kickoff call.' : 'Your club isn\'t set up for this project yet. Email us if you think it should be.'}
               </p>
             </SummaryCard>
             {progress && t.page?.code && !['share', 'cancelled'].includes(nextStep(progress)) ? <SummaryCard title="Your page" icon={<Link2 className="h-4 w-4" />} iconClassName="bg-pink-500"><YourPage id={t.participation[0].id} page={t.page} editable={t.editable} /></SummaryCard> : null}

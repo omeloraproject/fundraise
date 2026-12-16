@@ -1,4 +1,5 @@
 import "server-only";
+import { realIdea } from "./idea";
 import { getRecord } from "@/lib/airtable";
 import { isClubCode } from "./club-links";
 import { resultsFor, rowsFor } from "./fundraiser-rows";
@@ -23,7 +24,7 @@ export async function clubFromResultsLink(code: unknown) {
     participationId: participation.id,
     name: str(team?.fields["Team Name"]).trim() || "Your club",
     project: str(projects.find(p => p.id === project)?.fields["Project Name"]).trim(),
-    idea: str(participation.fields["Fundraiser Idea"]).trim(),
+    idea: realIdea(str(participation.fields["Fundraiser Idea"])),
     results,
     fundraiserId: rowsFor(participation, fundraisers)[0]?.id ?? "",
     /** Settled once we have their money or the fundraiser was cancelled. */

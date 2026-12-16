@@ -3,7 +3,9 @@ import { auth } from "@/auth";
 import { getRecord, updateRecord } from "@/lib/airtable";
 import { accessibleTeams } from "@/lib/phase2/access";
 import { clubFromLink } from "@/lib/phase2/club-invite";
+import { NO_IDEA } from "@/lib/phase2/idea";
 import { str } from "@/lib/phase2/project-data";
+import { signUpProject } from "@/lib/phase2/signup-data";
 import { submitRecruitment } from "@/lib/phase2/recruitment-service";
 import { openSignUp } from "@/lib/phase2/sign-up-token";
 
@@ -22,7 +24,8 @@ export async function finishSignUp(token: string): Promise<string> {
     form.set("clubName", signUp.clubName ?? "");
     form.set("clubLocation", signUp.clubLocation ?? "");
     // They plan the rest with us, and can change it in their portal.
-    form.set("idea", "We're not sure yet");
+    form.set("idea", NO_IDEA);
+    form.set("goal", String((await signUpProject()).share));
     form.set("method", "hybrid");
     const approved = await submitRecruitment(form, email, signUp.code ?? "");
     if (signUp.instagram) {

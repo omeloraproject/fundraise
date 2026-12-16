@@ -4,16 +4,106 @@ export type Email = {
   preview: string;
   heading: string;
   body: string;
+  /** The 6-digit code, shown large where the button would be. */
+  code?: string;
   button: string;
   url: string;
   footer: string;
 };
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+function buttonBlock(button: string, href: string, length: number) {
+  return `                <!-- Button -->
+                <table
+                  role="presentation"
+                  cellpadding="0"
+                  cellspacing="0"
+                  border="0"
+                >
+                  <tr>
+                    <td
+                      align="center"
+                      bgcolor="#FF971E"
+                      style="
+                        background-color: #ff971e;
+                        border-radius: 10px;
+                        mso-padding-alt: 14px 32px;
+                      "
+                    >
+                      <!--[if mso]>
+                        <v:roundrect
+                          xmlns:v="urn:schemas-microsoft-com:vml"
+                          xmlns:w="urn:schemas-microsoft-com:office:word"
+                          href="${href}"
+                          style="height: 48px; v-text-anchor: middle; width: ${Math.max(160, length * 11 + 60)}px"
+                          arcsize="20%"
+                          stroke="f"
+                          fillcolor="#FF971E"
+                        >
+                          <w:anchorlock />
+                          <center
+                            style="
+                              color: #ffffff;
+                              font-family: Helvetica, Arial, sans-serif;
+                              font-size: 16px;
+                              font-weight: bold;
+                            "
+                          >
+                            ${button}
+                          </center>
+                        </v:roundrect>
+                      <![endif]-->
+                      <!--[if !mso]><!-- -->
+                      <a
+                        href="${href}"
+                        target="_blank"
+                        style="
+                          display: inline-block;
+                          background-color: #ff971e;
+                          color: #ffffff;
+                          font-family: Helvetica, Arial, sans-serif;
+                          font-size: 16px;
+                          font-weight: 700;
+                          line-height: 1.25;
+                          text-align: center;
+                          text-decoration: none;
+                          padding: 14px 36px;
+                          border-radius: 10px;
+                          mso-hide: all;
+                        "
+                      >
+                        ${button}
+                      </a>
+                      <!--<![endif]-->
+                    </td>
+                  </tr>
+                </table>
+`;
+}
+
+/** The code, then a small link for people who closed the page it goes in. */
+function codeBlock(code: string, label: string, href: string) {
+  return `                <!-- Code -->
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                  <tr>
+                    <td align="center" style="padding-bottom: 20px">
+                      <div style="display: inline-block; padding: 16px 20px 16px 28px; background-color: #fff5e8; border-radius: 12px; font-family: Helvetica, Arial, sans-serif; font-size: 36px; line-height: 1.2; font-weight: 700; letter-spacing: 8px; color: #1f1f1f">${code}</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td align="center" style="font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #666666">
+                      Closed the page? <a href="${href}" target="_blank" style="color: #0a6fd1">${label}</a>
+                    </td>
+                  </tr>
+                </table>
+`;
+}
+
 /** Same design as Bridge's email-templates/magic-link.html. Change both together. */
 export function emailHtml(email: Email): string {
   const [title, preview, heading, body, button, href, footer] =
     [email.title, email.preview, email.heading, email.body, email.button, email.url, email.footer].map(escapeHtml);
+  const action = email.code ? codeBlock(email.code, button, href) : buttonBlock(button, href, email.button.length);
   return `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en">
   <head>
@@ -162,72 +252,7 @@ export function emailHtml(email: Email): string {
                   </tr>
                 </table>
 
-                <!-- Button -->
-                <table
-                  role="presentation"
-                  cellpadding="0"
-                  cellspacing="0"
-                  border="0"
-                >
-                  <tr>
-                    <td
-                      align="center"
-                      bgcolor="#FF971E"
-                      style="
-                        background-color: #ff971e;
-                        border-radius: 10px;
-                        mso-padding-alt: 14px 32px;
-                      "
-                    >
-                      <!--[if mso]>
-                        <v:roundrect
-                          xmlns:v="urn:schemas-microsoft-com:vml"
-                          xmlns:w="urn:schemas-microsoft-com:office:word"
-                          href="${href}"
-                          style="height: 48px; v-text-anchor: middle; width: ${Math.max(160, email.button.length * 11 + 60)}px"
-                          arcsize="20%"
-                          stroke="f"
-                          fillcolor="#FF971E"
-                        >
-                          <w:anchorlock />
-                          <center
-                            style="
-                              color: #ffffff;
-                              font-family: Helvetica, Arial, sans-serif;
-                              font-size: 16px;
-                              font-weight: bold;
-                            "
-                          >
-                            ${button}
-                          </center>
-                        </v:roundrect>
-                      <![endif]-->
-                      <!--[if !mso]><!-- -->
-                      <a
-                        href="${href}"
-                        target="_blank"
-                        style="
-                          display: inline-block;
-                          background-color: #ff971e;
-                          color: #ffffff;
-                          font-family: Helvetica, Arial, sans-serif;
-                          font-size: 16px;
-                          font-weight: 700;
-                          line-height: 1.25;
-                          text-align: center;
-                          text-decoration: none;
-                          padding: 14px 36px;
-                          border-radius: 10px;
-                          mso-hide: all;
-                        "
-                      >
-                        ${button}
-                      </a>
-                      <!--<![endif]-->
-                    </td>
-                  </tr>
-                </table>
-
+${action}
                 <!-- Divider -->
                 <table
                   role="presentation"
@@ -287,31 +312,21 @@ export function emailHtml(email: Email): string {
 
 /** Plain version, for mail apps that don't show HTML. */
 export function emailText(email: Email): string {
-  return `${email.heading}\n\n${email.body}\n\n${email.button}:\n${email.url}\n\n${email.footer}`;
+  const action = email.code ? `${email.code}\n\nClosed the page? ${email.button}` : email.button;
+  return `${email.heading}\n\n${email.body}\n\n${action}:\n${email.url}\n\n${email.footer}`;
 }
 
-export const MAGIC_LINK_SUBJECT = "Sign in to Omelora Fundraise";
-
-export function magicLinkEmail(url: string): Email {
+/** The code people sign in with. `finishing` is for the sign-up form on omelora.org. */
+export function codeEmail(code: string, url: string, finishing: boolean): Email {
   return {
-    title: MAGIC_LINK_SUBJECT,
-    preview: "Click the link below to sign in to Omelora Fundraise.",
-    heading: "Sign in to Fundraise",
-    body: "Click the link below to sign in",
-    button: "Sign in",
+    // Starts with the code, so it shows in a phone's notification.
+    title: `${code} is your Omelora code`,
+    preview: finishing ? "Enter it to finish signing up your club." : "Enter it to sign in to Omelora Fundraise.",
+    heading: finishing ? "Finish signing up your club" : "Sign in to Fundraise",
+    body: finishing ? "Enter this code on the page where you signed up." : "Enter this code on the sign-in page.",
+    code,
+    button: "Enter it here",
     url,
-    footer: "If you didn\u2019t request this email, there\u2019s nothing to worry about, you can safely ignore it. This link is valid for 24 hours. Do not forward or share this email.",
-  };
-}
-
-/** After the sign-up form on omelora.org. The link signs them in and adds their club. */
-export function finishSignUpEmail(url: string): Email {
-  return {
-    ...magicLinkEmail(url),
-    title: "Finish signing up your club",
-    preview: "One more click and your club is in.",
-    heading: "Finish signing up your club",
-    body: "Click the link below to join the project. It signs you in too, so there\u2019s no password to remember.",
-    button: "Join the project",
+    footer: "This code works for one day. If you asked for more than one, use the newest. Didn\u2019t ask for this? You can ignore it. We\u2019ll never ask you to send your code to anyone.",
   };
 }
