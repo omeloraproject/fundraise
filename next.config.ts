@@ -1,6 +1,17 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Standard protections: only Omelora pages can show this one in a frame, and other sites don't learn which page someone came from.
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self' https://*.omelora.org" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    }];
+  },
   // Sunrise ships TypeScript source; transpile it for the Next.js bundler
   transpilePackages: ["@omelora/sunrise"],
   // Project pages are on omelora.org now.

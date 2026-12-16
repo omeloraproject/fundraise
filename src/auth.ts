@@ -19,7 +19,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const to = new URL(url);
       const back = new URL(to.searchParams.get('callbackUrl') || '/', to.origin);
       const next = back.pathname + back.search;
-      const email = codeEmail(token, `${to.origin}/code?${new URLSearchParams({ email: identifier, code: token, next })}`, next.startsWith('/register/finish?'));
+      const email = codeEmail(token, `${to.origin}/code#${new URLSearchParams({ email: identifier, code: token, next })}`, next.startsWith('/register/finish?'));
       const result = await new Mailer(process.env.RESEND_API_KEY).emails.send({
         from: 'Omelora <team@omelora.org>', to: identifier, subject: email.title,
         html: emailHtml(email), text: emailText(email),

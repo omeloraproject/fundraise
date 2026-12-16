@@ -1,16 +1,23 @@
+"use client";
+import { useEffect, useState } from "react";
 import { AuthCard } from "@omelora/sunrise";
 import { CodeForm } from "@/components/CodeForm";
-import { safeNext } from "@/lib/phase2/sign-in-code";
 
 /**
  * Where the link under the code in our email opens, for people who closed the page.
  * The code is filled in, but they press the button: school mail filters open every link, and that would use it up.
+ * The details come after the "#", which browsers never send to a server, so codes stay out of logs.
  */
-export default async function CodePage({ searchParams }: { searchParams: Promise<{ email?: string; code?: string; next?: string }> }) {
-  const { email = "", code = "", next } = await searchParams;
+export default function CodePage() {
+  const [details, setDetails] = useState<{ email: string; code: string; next: string } | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.hash.slice(1));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDetails({ email: q.get("email") ?? "", code: (q.get("code") ?? "").replace(/\D/g, "").slice(0, 6), next: q.get("next") ?? "" });
+  }, []);
   return (
     <AuthCard title="Enter your code">
-      <CodeForm email={email} next={safeNext(next)} code={code.replace(/\D/g, "").slice(0, 6)} />
+      {details ? <CodeForm {...details} /> : null}
     </AuthCard>
   );
 }
