@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { Button, Input, Notice, PageHeader, ReviewPage, SectionCard, SectionTitle, textLink } from '@omelora/sunrise';
-import { SUPPORT_EMAIL } from '@/lib/phase2/links';
+import { SUPPORT_EMAIL } from '@/lib/fundraise/links';
 import { GiveForm } from '@/components/give/GiveForm';
-import { clubPageUrl } from '@/lib/phase2/club-links';
+import { clubPageUrl } from '@/lib/fundraise/club-links';
 import { CopyLink } from '../invite/copy-link';
 import { YourPage } from '../your-page';
-import { money } from '@/lib/phase2/project-data';
-import { portalData } from '@/lib/phase2/portal-data';
+import { money } from '@/lib/fundraise/project-data';
+import { portalData } from '@/lib/fundraise/portal-data';
 import { reportFunds } from './actions';
 
 export default async function Funds() {

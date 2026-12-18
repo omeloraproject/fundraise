@@ -6,10 +6,10 @@ import {
 } from "@omelora/sunrise";
 import { AdminTable } from "@/components/dashboard/AdminTable";
 import { CopyButton } from "@/components/dashboard/CopyButton";
-import type { ClubStatus, TargetedClub } from "@/lib/phase2/admin-data";
+import type { ClubStatus, TargetedClub } from "@/lib/fundraise/admin-data";
 import { longDate } from "@/lib/format";
-import { clubLink } from "@/lib/phase2/club-links";
-import { methodLabel } from "@/lib/phase2/methods";
+import { clubLink } from "@/lib/fundraise/club-links";
+import { methodLabel } from "@/lib/fundraise/methods";
 import { decideSignUp, loadClubs } from "./actions";
 
 type Decision = "approve" | "reject";

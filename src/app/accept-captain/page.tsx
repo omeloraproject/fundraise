@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { auth, signOut } from '@/auth';
 import { SignInCard } from '@/components/SignInCard';
 import { acceptCaptain } from '@/app/portal/invite/actions';
-import { findInvite } from '@/lib/phase2/invites';
+import { findInvite } from '@/lib/fundraise/invites';
 
 const Text = ({ children }: { children: ReactNode }) => <p className="text-center text-sm leading-relaxed text-muted-foreground">{children}</p>;
 

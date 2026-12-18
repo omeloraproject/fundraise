@@ -1,5 +1,5 @@
 import { Button, buttonClasses } from "@omelora/sunrise";
-import { clubPagePath, clubPageUrl } from "@/lib/phase2/club-links";
+import { clubPagePath, clubPageUrl } from "@/lib/fundraise/club-links";
 import { makePage } from "./fundraiser/page-action";
 import { CopyLink } from "./invite/copy-link";
 

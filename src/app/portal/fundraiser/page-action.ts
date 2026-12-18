@@ -1,6 +1,6 @@
 "use server";
-import { openClubPage } from "@/lib/phase2/club-pages";
-import { portalData } from "@/lib/phase2/portal-data";
+import { openClubPage } from "@/lib/fundraise/club-pages";
+import { portalData } from "@/lib/fundraise/portal-data";
 
 /** Make the club's page. It's normally made at sign-up; this is for when that didn't work. */
 export async function makePage(form: FormData) {

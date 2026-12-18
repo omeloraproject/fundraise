@@ -2,7 +2,7 @@
 import { dateRange } from "@/lib/format";
 import { useState } from "react";
 import { Button, Input, Select, Textarea } from "@omelora/sunrise";
-import { METHOD_LABELS } from "@/lib/phase2/methods";
+import { METHOD_LABELS } from "@/lib/fundraise/methods";
 import { saveFundraiser } from "./actions";
 
 export function FundraiserForm({ id, editable, idea, method, goal, date, min, max }: {

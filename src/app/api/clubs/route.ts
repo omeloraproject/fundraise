@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getClubOptions } from "@/lib/phase2/admin-data";
-import { clubFromLink } from "@/lib/phase2/club-invite";
-import { searchClubs } from "@/lib/phase2/club-search";
-import { projectId } from "@/lib/phase2/project-data";
-import { clubsAlreadyIn } from "@/lib/phase2/signup-data";
+import { getClubOptions } from "@/lib/fundraise/admin-data";
+import { clubFromLink } from "@/lib/fundraise/club-invite";
+import { searchClubs } from "@/lib/fundraise/club-search";
+import { projectId } from "@/lib/fundraise/project-data";
+import { clubsAlreadyIn } from "@/lib/fundraise/signup-data";
 
 export const dynamic = "force-dynamic";
 

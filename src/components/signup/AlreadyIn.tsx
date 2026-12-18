@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonClasses, textLink } from "@omelora/sunrise";
-import { SUPPORT_EMAIL } from "@/lib/phase2/links";
+import { SUPPORT_EMAIL } from "@/lib/fundraise/links";
 
 /** For someone whose club already signed up. */
 export function AlreadyIn({ club, signedIn = false }: { club: string; signedIn?: boolean }) {

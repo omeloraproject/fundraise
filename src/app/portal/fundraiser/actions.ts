@@ -2,11 +2,11 @@
 import { revalidatePath } from "next/cache";
 import { listAllRecords, updateRecord } from "@/lib/airtable";
 import { parseDollars } from "@/lib/format";
-import { realIdea } from "@/lib/phase2/idea";
-import { METHOD_LABELS } from "@/lib/phase2/methods";
-import { portalData } from "@/lib/phase2/portal-data";
-import { links, longDate, str } from "@/lib/phase2/project-data";
-import { read } from "@/lib/phase2/tables";
+import { realIdea } from "@/lib/fundraise/idea";
+import { METHOD_LABELS } from "@/lib/fundraise/methods";
+import { portalData } from "@/lib/fundraise/portal-data";
+import { links, longDate, str } from "@/lib/fundraise/project-data";
+import { read } from "@/lib/fundraise/tables";
 import { prisma } from "@/lib/prisma";
 
 type Answer = { ok: boolean; message: string };

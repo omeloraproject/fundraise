@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AuthCard, buttonClasses } from "@omelora/sunrise";
-import { SUPPORT_EMAIL } from "@/lib/phase2/links";
+import { SUPPORT_EMAIL } from "@/lib/fundraise/links";
 
 export default function NotFound() {
   return (

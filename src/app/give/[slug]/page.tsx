@@ -9,9 +9,9 @@ import { ShareButton } from "@/components/give/ShareButton";
 import { ReadMore } from "@/components/projects/ReadMore";
 import { avatarColor } from "@/lib/avatar";
 import { donorInitials, formatRelativeTime } from "@/lib/format";
-import { clubPageUrl } from "@/lib/phase2/club-links";
-import { getClubPage } from "@/lib/phase2/club-pages";
-import { longDate, money } from "@/lib/phase2/project-data";
+import { clubPageUrl } from "@/lib/fundraise/club-links";
+import { getClubPage } from "@/lib/fundraise/club-pages";
+import { longDate, money } from "@/lib/fundraise/project-data";
 
 type Props = { params: Promise<{ slug: string }> };
 

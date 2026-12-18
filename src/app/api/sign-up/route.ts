@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { signIn } from "@/auth";
-import { getClubOptions } from "@/lib/phase2/admin-data";
-import { clubFromLink } from "@/lib/phase2/club-invite";
-import { clubsAlreadyIn, signUpProject } from "@/lib/phase2/signup-data";
-import { packSignUp, type PendingSignUp } from "@/lib/phase2/sign-up-token";
+import { getClubOptions } from "@/lib/fundraise/admin-data";
+import { clubFromLink } from "@/lib/fundraise/club-invite";
+import { clubsAlreadyIn, signUpProject } from "@/lib/fundraise/signup-data";
+import { packSignUp, type PendingSignUp } from "@/lib/fundraise/sign-up-token";
 
 export const dynamic = "force-dynamic";
 

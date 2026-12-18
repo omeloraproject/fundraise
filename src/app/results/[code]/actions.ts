@@ -1,7 +1,7 @@
 "use server";
-import { fundraiserIdFor } from "@/lib/phase2/club-pages";
-import { clubFromResultsLink } from "@/lib/phase2/results-link";
-import { storePhoto, storeResults, type Answer, type OpenClub, type ResultsInput } from "@/lib/phase2/save-results";
+import { fundraiserIdFor } from "@/lib/fundraise/club-pages";
+import { clubFromResultsLink } from "@/lib/fundraise/results-link";
+import { storePhoto, storeResults, type Answer, type OpenClub, type ResultsInput } from "@/lib/fundraise/save-results";
 
 /** The link is what lets someone answer, so the club is looked up fresh from it every time. */
 async function openClub(code: string): Promise<OpenClub | null> {

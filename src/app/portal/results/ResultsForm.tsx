@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { ImagePlus, X } from "lucide-react";
 import { Button, Input, Notice, Textarea, textLink } from "@omelora/sunrise";
 import { formatUsd, parseDollars } from "@/lib/format";
-import { SUPPORT_EMAIL } from "@/lib/phase2/links";
-import type { Results } from "@/lib/phase2/fundraiser-rows";
-import type { Answer, ResultsInput } from "@/lib/phase2/save-results";
+import { SUPPORT_EMAIL } from "@/lib/fundraise/links";
+import type { Results } from "@/lib/fundraise/fundraiser-rows";
+import type { Answer, ResultsInput } from "@/lib/fundraise/save-results";
 import { MAX_PHOTOS } from "./limits";
 
 type Photo = { key: string; blob: Blob; preview: string };

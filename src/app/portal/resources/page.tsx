@@ -2,10 +2,10 @@ import Image from "next/image";
 import Link from 'next/link';
 import { CalendarDays, FileText, Image as ImageIcon, Mail, MessageCircle, Video } from 'lucide-react';
 import { DashboardHeader, DashboardPage, LinkCard, SectionCard, SectionLabel } from '@omelora/sunrise';
-import { OFFICE_HOURS_URL, SUPPORT_EMAIL } from '@/lib/phase2/links';
-import { portalData } from '@/lib/phase2/portal-data';
-import { httpsUrl, projectId, str } from '@/lib/phase2/project-data';
-import { read } from '@/lib/phase2/tables';
+import { OFFICE_HOURS_URL, SUPPORT_EMAIL } from '@/lib/fundraise/links';
+import { portalData } from '@/lib/fundraise/portal-data';
+import { httpsUrl, projectId, str } from '@/lib/fundraise/project-data';
+import { read } from '@/lib/fundraise/tables';
 
 export default async function Resources() {
   const [, project] = await Promise.all([portalData(), read.currentProject()]);

@@ -1,9 +1,9 @@
 import { ReviewPage } from "@omelora/sunrise";
 import { AdminHeader } from "@/components/dashboard/AdminHeader";
-import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { getTeams, pickProject } from "@/lib/phase2/admin-data";
-import { resultsUrl } from "@/lib/phase2/club-links";
-import { longDate, money, today } from "@/lib/phase2/project-data";
+import { requireFundraiseAdmin } from "@/lib/fundraise/admin";
+import { getTeams, pickProject } from "@/lib/fundraise/admin-data";
+import { resultsUrl } from "@/lib/fundraise/club-links";
+import { longDate, money, today } from "@/lib/fundraise/project-data";
 import { TeamsTable } from "./TeamsTable";
 
 export default async function TeamsPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {

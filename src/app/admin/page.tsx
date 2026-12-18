@@ -3,10 +3,10 @@ import { ChevronDown, ExternalLink } from "lucide-react";
 import { ReviewPage, SectionLabel, StatCard, buttonClasses } from "@omelora/sunrise";
 import { AdminHeader } from "@/components/dashboard/AdminHeader";
 import { ClubRequests } from "@/components/dashboard/ClubRequests";
-import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { getOverview, getWaitingClubs } from "@/lib/phase2/admin-data";
-import { clubRequests } from "@/lib/phase2/club-requests";
-import { longDate, money } from "@/lib/phase2/project-data";
+import { requireFundraiseAdmin } from "@/lib/fundraise/admin";
+import { getOverview, getWaitingClubs } from "@/lib/fundraise/admin-data";
+import { clubRequests } from "@/lib/fundraise/club-requests";
+import { longDate, money } from "@/lib/fundraise/project-data";
 
 type Summary = Awaited<ReturnType<typeof getOverview>>[number];
 

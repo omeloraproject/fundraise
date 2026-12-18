@@ -1,13 +1,13 @@
 "use server";
 import { auth } from "@/auth";
 import { getRecord, updateRecord } from "@/lib/airtable";
-import { accessibleTeams } from "@/lib/phase2/access";
-import { clubFromLink } from "@/lib/phase2/club-invite";
-import { NO_IDEA } from "@/lib/phase2/idea";
-import { str } from "@/lib/phase2/project-data";
-import { signUpProject } from "@/lib/phase2/signup-data";
-import { submitRecruitment } from "@/lib/phase2/recruitment-service";
-import { openSignUp } from "@/lib/phase2/sign-up-token";
+import { accessibleTeams } from "@/lib/fundraise/access";
+import { clubFromLink } from "@/lib/fundraise/club-invite";
+import { NO_IDEA } from "@/lib/fundraise/idea";
+import { str } from "@/lib/fundraise/project-data";
+import { signUpProject } from "@/lib/fundraise/signup-data";
+import { submitRecruitment } from "@/lib/fundraise/recruitment-service";
+import { openSignUp } from "@/lib/fundraise/sign-up-token";
 
 /** Add the club from an emailed link. Returns where to go next, or nothing if it didn't save. Safe to run twice. */
 export async function finishSignUp(token: string): Promise<string> {

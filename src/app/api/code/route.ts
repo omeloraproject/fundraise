@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { checkCode, safeNext, codeSignInPath } from "@/lib/phase2/sign-in-code";
-import { SITE } from "@/lib/phase2/club-links";
+import { checkCode, safeNext, codeSignInPath } from "@/lib/fundraise/sign-in-code";
+import { SITE } from "@/lib/fundraise/club-links";
 
 export const dynamic = "force-dynamic";
 

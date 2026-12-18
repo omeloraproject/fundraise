@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { accessibleTeams } from "@/lib/phase2/access";
+import { accessibleTeams } from "@/lib/fundraise/access";
 import { escapeFormulaString, listAllRecords } from "@/lib/airtable";
-import { links, projectId, str } from "@/lib/phase2/project-data";
+import { links, projectId, str } from "@/lib/fundraise/project-data";
 import Link from "next/link";
 import { AuthCard, buttonClasses } from "@omelora/sunrise";
 

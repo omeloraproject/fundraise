@@ -1,9 +1,9 @@
 import { ReviewPage } from "@omelora/sunrise";
 import { AdminHeader } from "@/components/dashboard/AdminHeader";
-import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { getFundraisers, pickProject } from "@/lib/phase2/admin-data";
-import { methodLabel } from "@/lib/phase2/methods";
-import { longDate } from "@/lib/phase2/project-data";
+import { requireFundraiseAdmin } from "@/lib/fundraise/admin";
+import { getFundraisers, pickProject } from "@/lib/fundraise/admin-data";
+import { methodLabel } from "@/lib/fundraise/methods";
+import { longDate } from "@/lib/fundraise/project-data";
 import { FundraisersTable } from "./FundraisersTable";
 
 export default async function FundraisersPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {

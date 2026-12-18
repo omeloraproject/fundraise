@@ -1,6 +1,6 @@
 "use server";
-import { portalData } from "@/lib/phase2/portal-data";
-import { storePhoto, storeResults, type Answer, type OpenClub, type ResultsInput } from "@/lib/phase2/save-results";
+import { portalData } from "@/lib/fundraise/portal-data";
+import { storePhoto, storeResults, type Answer, type OpenClub, type ResultsInput } from "@/lib/fundraise/save-results";
 
 /** The captain's own club, if its answers can still change. */
 async function openClub(participationId: string): Promise<OpenClub | null> {

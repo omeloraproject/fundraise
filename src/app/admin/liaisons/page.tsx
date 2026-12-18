@@ -1,8 +1,8 @@
 import { EmptyState, ReviewPage } from "@omelora/sunrise";
 import { AdminHeader } from "@/components/dashboard/AdminHeader";
 import { LinksNotice } from "@/components/dashboard/LinksNotice";
-import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { getLiaisonGroups, pickProject } from "@/lib/phase2/admin-data";
+import { requireFundraiseAdmin } from "@/lib/fundraise/admin";
+import { getLiaisonGroups, pickProject } from "@/lib/fundraise/admin-data";
 import { LiaisonList } from "./LiaisonList";
 
 export default async function LiaisonsPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {

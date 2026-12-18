@@ -1,10 +1,10 @@
-import { realIdea } from "@/lib/phase2/idea";
+import { realIdea } from "@/lib/fundraise/idea";
 import Link from "next/link";
 import { Notice, PageHeader, ReviewPage, SectionCard, SectionTitle, buttonClasses } from "@omelora/sunrise";
-import { clubPageUrl } from "@/lib/phase2/club-links";
-import { portalData } from "@/lib/phase2/portal-data";
-import { longDate, str } from "@/lib/phase2/project-data";
-import { read } from "@/lib/phase2/tables";
+import { clubPageUrl } from "@/lib/fundraise/club-links";
+import { portalData } from "@/lib/fundraise/portal-data";
+import { longDate, str } from "@/lib/fundraise/project-data";
+import { read } from "@/lib/fundraise/tables";
 import { PrintPoster } from "./print-poster";
 
 export default async function Poster() {

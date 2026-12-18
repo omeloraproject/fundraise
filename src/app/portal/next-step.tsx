@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button, SectionCard, SectionLabel, buttonClasses, textLink } from "@omelora/sunrise";
-import { clubPagePath, clubPageUrl } from "@/lib/phase2/club-links";
+import { clubPagePath, clubPageUrl } from "@/lib/fundraise/club-links";
 import { formatUsd as money } from "@/lib/format";
-import { SUPPORT_EMAIL } from "@/lib/phase2/links";
-import { checklist, nextStep, type ClubProgress } from "@/lib/phase2/next-step";
-import type { Requests } from "@/lib/phase2/requests";
+import { SUPPORT_EMAIL } from "@/lib/fundraise/links";
+import { checklist, nextStep, type ClubProgress } from "@/lib/fundraise/next-step";
+import type { Requests } from "@/lib/fundraise/requests";
 import { saveKickoff } from "./kickoff-actions";
 import { CopyLink } from "./invite/copy-link";
 import { PickDate } from "./pick-date";

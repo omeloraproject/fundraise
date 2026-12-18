@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Notice, PageHeader, ReviewPage, SectionCard, SectionTitle, buttonClasses } from "@omelora/sunrise";
-import { portalData } from "@/lib/phase2/portal-data";
-import { photoCount } from "@/lib/phase2/save-results";
+import { portalData } from "@/lib/fundraise/portal-data";
+import { photoCount } from "@/lib/fundraise/save-results";
 import { YourPage } from "../your-page";
 import { addPhoto, saveResults } from "./actions";
 import { ResultsForm } from "./ResultsForm";

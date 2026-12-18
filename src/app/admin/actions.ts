@@ -2,11 +2,11 @@
 // Writing to a table drops its saved copy, and the open page updates by itself.
 // Don't add revalidatePath here: it drops every table and makes each click slow.
 import { invalidateTable, listAllRecords, updateRecord, updateRecords } from "@/lib/airtable";
-import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { openClubPage } from "@/lib/phase2/club-pages";
-import { getClubs, getTeam } from "@/lib/phase2/admin-data";
-import { today } from "@/lib/phase2/project-data";
-import { ADMIN_TABLES } from "@/lib/phase2/tables";
+import { requireFundraiseAdmin } from "@/lib/fundraise/admin";
+import { openClubPage } from "@/lib/fundraise/club-pages";
+import { getClubs, getTeam } from "@/lib/fundraise/admin-data";
+import { today } from "@/lib/fundraise/project-data";
+import { ADMIN_TABLES } from "@/lib/fundraise/tables";
 
 /** Load everything from Airtable again. */
 export async function refreshAdmin() {

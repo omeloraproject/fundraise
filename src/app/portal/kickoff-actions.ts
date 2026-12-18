@@ -1,7 +1,7 @@
 'use server';
-import { portalData } from '@/lib/phase2/portal-data';
+import { portalData } from '@/lib/fundraise/portal-data';
 import { updateRecord } from '@/lib/airtable';
-import { today } from '@/lib/phase2/project-data';
+import { today } from '@/lib/fundraise/project-data';
 import { revalidatePath } from 'next/cache';
 export async function saveKickoff(form: FormData) {
  const id=String(form.get('id')||'');

@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { Button, Input, Textarea, textLink } from "@omelora/sunrise";
 import { SiteHeader } from "@/components/SiteHeader";
 import { formatUsd, longDate, parseDollars } from "@/lib/format";
-import { SUPPORT_EMAIL } from "@/lib/phase2/links";
-import { METHOD_LABELS, methodLabel } from "@/lib/phase2/methods";
+import { SUPPORT_EMAIL } from "@/lib/fundraise/links";
+import { METHOD_LABELS, methodLabel } from "@/lib/fundraise/methods";
 
 type Club = { id: string; name: string; location: string;
   /** It already signed up and has a captain. */

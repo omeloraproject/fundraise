@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { canEdit, canAccessTeam, assertCaptainCapacity, participationKey, verifiedTotals, validateAllocations, conversion, validateFundraiser, selectProspects, activityTier, verifiedLiaisonMatch, type Contribution, type CaptainTerm } from '../src/lib/phase2/domain.ts';
-import { verifySignature, transactionKey } from '../src/lib/phase2/payments.ts';
-import { classifyContact, contacted, planImport } from '../src/lib/phase2/backfill.ts';
-import { packSignUp, openSignUp } from '../src/lib/phase2/sign-up-token.ts';
-import { searchClubs } from '../src/lib/phase2/club-search.ts';
-import { NO_IDEA, realIdea } from '../src/lib/phase2/idea.ts';
+import { canEdit, canAccessTeam, assertCaptainCapacity, participationKey, verifiedTotals, validateAllocations, conversion, validateFundraiser, selectProspects, activityTier, verifiedLiaisonMatch, type Contribution, type CaptainTerm } from '../src/lib/fundraise/domain.ts';
+import { verifySignature, transactionKey } from '../src/lib/fundraise/payments.ts';
+import { classifyContact, contacted, planImport } from '../src/lib/fundraise/backfill.ts';
+import { packSignUp, openSignUp } from '../src/lib/fundraise/sign-up-token.ts';
+import { searchClubs } from '../src/lib/fundraise/club-search.ts';
+import { NO_IDEA, realIdea } from '../src/lib/fundraise/idea.ts';
 const payment: Contribution={key:'p1',campaignId:'c',teamId:'t',currency:'USD',mode:'live',status:'verified',grossCents:10000,refundCents:1000,feeCents:300,offlineReportKey:'cash1'};
 test('cash remittance and duplicate delivery count once, test/pending excluded',()=>{
  assert.deepEqual(verifiedTotals([payment,payment,{...payment,key:'p2',mode:'test'},{...payment,key:'p3',status:'pending'}],'c'),{receivedCents:9000,feeCents:300,netCents:8700});
@@ -73,7 +73,7 @@ test('approved advisor access requires verified identity and current term',()=>{
  assert.equal(canAccessTeam('advisor@example.test','other',[],[advisor],'2027-01-10'),false);
 });
 
-import { planRegistration } from '../src/lib/phase2/registration.ts';
+import { planRegistration } from '../src/lib/fundraise/registration.ts';
 test('registration reuses campaign participation and never grants access',()=>{
  const input={campaignId:'rec12345678901234',teamId:'recabcdefghijklmn',captainId:'recABCDEFGHIJKLMN',captainEmail:'a@example.test',idea:'Bake sale',method:'offline',goalCents:10000,eventDate:'2027-02-01'};
  const first=planRegistration(input,[],[],'2027-01-01');
@@ -83,7 +83,7 @@ test('registration reuses campaign participation and never grants access',()=>{
  assert.throws(()=>planRegistration(input,[{key:first.participationKey,id:'rec00000000000000',campaignId:input.campaignId,teamId:input.teamId},{key:first.participationKey,id:'rec11111111111111',campaignId:input.campaignId,teamId:input.teamId}],[],'2027-01-01'));
 });
 
-import { checklist, nextStep, type ClubProgress } from '../src/lib/phase2/next-step.ts';
+import { checklist, nextStep, type ClubProgress } from '../src/lib/fundraise/next-step.ts';
 test('a club always sees the right next step',()=>{
  const start:ClubProgress={kickoffBooked:false,kickoffDone:false,eventDate:'',hasIdea:false,hasPage:true,raised:0,resultsSent:false,toSend:0,fundsSubmitted:false,cancelled:false,today:'2027-01-10',projectEnd:'2027-02-28'};
  assert.equal(nextStep(start),'book-kickoff');
@@ -104,7 +104,7 @@ test('a club always sees the right next step',()=>{
  assert.equal(checklist({...booked,kickoffDone:true}).filter(s=>s.done).length,3);
 });
 
-import { requestsFor } from '../src/lib/phase2/requests.ts';
+import { requestsFor } from '../src/lib/fundraise/requests.ts';
 test('requests stay open until an admin answers them',()=>{
  const asked={'Help Request':'Call our principal','Help Asked':'2027-01-10','Cancel Reason':'Exams','Cancel Asked':'2027-01-11'};
  assert.equal(requestsFor(asked).help?.note,'Call our principal');

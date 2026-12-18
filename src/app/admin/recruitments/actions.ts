@@ -1,9 +1,9 @@
 "use server";
-import { ReviewError, reviewRecruitment } from "@/lib/phase2/approval-service";
-import { openPageSoon } from "@/lib/phase2/club-pages";
-import { sendWelcomeSoon } from "@/lib/phase2/welcome-email";
-import { getClubOptions } from "@/lib/phase2/admin-data";
-import { requireFundraiseAdmin } from "@/lib/phase2/admin";
+import { ReviewError, reviewRecruitment } from "@/lib/fundraise/approval-service";
+import { openPageSoon } from "@/lib/fundraise/club-pages";
+import { sendWelcomeSoon } from "@/lib/fundraise/welcome-email";
+import { getClubOptions } from "@/lib/fundraise/admin-data";
+import { requireFundraiseAdmin } from "@/lib/fundraise/admin";
 
 /** Let a club in, or turn its sign-up down. */
 export async function decideSignUp(input: {

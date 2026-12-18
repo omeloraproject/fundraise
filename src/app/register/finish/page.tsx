@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AuthCard, Button, buttonClasses } from "@omelora/sunrise";
 import { CodeForm } from "@/components/CodeForm";
 import { auth, signOut } from "@/auth";
-import { openSignUp } from "@/lib/phase2/sign-up-token";
+import { openSignUp } from "@/lib/fundraise/sign-up-token";
 import { Finish } from "./finish";
 
 /** Where people land once the code from their sign-up has signed them in. */

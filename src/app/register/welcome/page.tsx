@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { buttonClasses, textLink } from "@omelora/sunrise";
 import { Finished } from "@/components/signup/Finished";
-import { portalData } from "@/lib/phase2/portal-data";
-import { signUpProject } from "@/lib/phase2/signup-data";
+import { portalData } from "@/lib/fundraise/portal-data";
+import { signUpProject } from "@/lib/fundraise/signup-data";
 
 /** Right after a club gets in. */
 export default async function WelcomePage() {

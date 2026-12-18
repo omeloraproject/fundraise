@@ -1,10 +1,10 @@
 'use server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
-import { portalData } from '@/lib/phase2/portal-data';
+import { portalData } from '@/lib/fundraise/portal-data';
 import { createRecord, listAllRecords, updateRecord } from '@/lib/airtable';
-import { links, str } from '@/lib/phase2/project-data';
-import { digest, inviteDetails, inviteToken } from '@/lib/phase2/invites';
+import { links, str } from '@/lib/fundraise/project-data';
+import { digest, inviteDetails, inviteToken } from '@/lib/fundraise/invites';
 import { randomBytes } from 'node:crypto';
 import { redirect } from 'next/navigation';
 const active=(f:Record<string,unknown>,today:string)=>str(f['Access Status']).toLowerCase()==='approved'&&!!str(f['Start Date'])&&str(f['Start Date'])<=today&&(!str(f['End Date'])||str(f['End Date'])>today);

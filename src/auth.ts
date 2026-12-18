@@ -4,7 +4,7 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import { Resend as Mailer } from 'resend';
 import { codeEmail, emailHtml, emailText } from '@/lib/magic-link-email';
 import { prisma } from '@/lib/prisma';
-import { canSendCode, newCode, withCodes } from '@/lib/phase2/sign-in-code';
+import { canSendCode, newCode, withCodes } from '@/lib/fundraise/sign-in-code';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: withCodes(PrismaAdapter(prisma)),

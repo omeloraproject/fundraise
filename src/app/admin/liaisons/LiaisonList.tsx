@@ -3,8 +3,8 @@ import { startTransition, useOptimistic } from "react";
 import { ChevronDown } from "lucide-react";
 import { Badge, Button, Textarea, useToast } from "@omelora/sunrise";
 import { CopyButton } from "@/components/dashboard/CopyButton";
-import type { LiaisonGroup } from "@/lib/phase2/admin-data";
-import { clubLink } from "@/lib/phase2/club-links";
+import type { LiaisonGroup } from "@/lib/fundraise/admin-data";
+import { clubLink } from "@/lib/fundraise/club-links";
 import { markLinksSent } from "../actions";
 
 type Club = LiaisonGroup["clubs"][number];

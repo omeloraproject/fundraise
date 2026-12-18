@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { textLink } from "@omelora/sunrise";
 import { auth } from "@/auth";
 import { SignInCard } from "@/components/SignInCard";
-import { clubQuery } from "@/lib/phase2/club-links";
+import { clubQuery } from "@/lib/fundraise/club-links";
 
 /** Auth.js sends errors back here as ?error=…; tell the person what happened. */
 function authErrorMessage(code?: string): string | null {

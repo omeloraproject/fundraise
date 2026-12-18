@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Notice, PageHeader, ReviewPage, SectionCard, SectionTitle, buttonClasses, textLink } from "@omelora/sunrise";
-import { SUPPORT_EMAIL } from "@/lib/phase2/links";
-import { portalData } from "@/lib/phase2/portal-data";
-import { longDate, projectId, str, today } from "@/lib/phase2/project-data";
-import { read } from "@/lib/phase2/tables";
+import { SUPPORT_EMAIL } from "@/lib/fundraise/links";
+import { portalData } from "@/lib/fundraise/portal-data";
+import { longDate, projectId, str, today } from "@/lib/fundraise/project-data";
+import { read } from "@/lib/fundraise/tables";
 import { ChangeForm } from "./ChangeForm";
 import { eventDates } from "./dates";
 

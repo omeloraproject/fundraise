@@ -1,5 +1,5 @@
 'use server';
-import { portalData } from '@/lib/phase2/portal-data';
+import { portalData } from '@/lib/fundraise/portal-data';
 import { updateRecord } from '@/lib/airtable';
 import { revalidatePath } from 'next/cache';
 export async function reportFunds(form:FormData){

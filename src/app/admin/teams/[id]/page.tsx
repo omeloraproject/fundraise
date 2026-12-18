@@ -7,12 +7,12 @@ import { ClubPageLink } from "@/components/dashboard/ClubPageLink";
 import { ClubRequests } from "@/components/dashboard/ClubRequests";
 import { CopyButton } from "@/components/dashboard/CopyButton";
 import { MilestoneButton } from "@/components/dashboard/MilestoneButton";
-import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { getTeam } from "@/lib/phase2/admin-data";
-import { resultsUrl } from "@/lib/phase2/club-links";
-import { clubRequests } from "@/lib/phase2/club-requests";
-import { methodLabel } from "@/lib/phase2/methods";
-import { longDate, money } from "@/lib/phase2/project-data";
+import { requireFundraiseAdmin } from "@/lib/fundraise/admin";
+import { getTeam } from "@/lib/fundraise/admin-data";
+import { resultsUrl } from "@/lib/fundraise/club-links";
+import { clubRequests } from "@/lib/fundraise/club-requests";
+import { methodLabel } from "@/lib/fundraise/methods";
+import { longDate, money } from "@/lib/fundraise/project-data";
 import { EventPhotos } from "./EventPhotos";
 
 export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {

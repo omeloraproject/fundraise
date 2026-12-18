@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { SectionCard } from "@omelora/sunrise";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ResultsForm } from "@/app/portal/results/ResultsForm";
-import { clubFromResultsLink } from "@/lib/phase2/results-link";
-import { photoCount } from "@/lib/phase2/save-results";
+import { clubFromResultsLink } from "@/lib/fundraise/results-link";
+import { photoCount } from "@/lib/fundraise/save-results";
 import { addPhoto, saveResults } from "./actions";
 
 export const metadata: Metadata = { title: "How did it go?", robots: { index: false, follow: false } };

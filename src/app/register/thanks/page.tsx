@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { buttonClasses, textLink } from "@omelora/sunrise";
 import { Finished } from "@/components/signup/Finished";
-import { OFFICE_HOURS_URL, SUPPORT_EMAIL } from "@/lib/phase2/links";
-import { signUpProject } from "@/lib/phase2/signup-data";
+import { OFFICE_HOURS_URL, SUPPORT_EMAIL } from "@/lib/fundraise/links";
+import { signUpProject } from "@/lib/fundraise/signup-data";
 
 /** After a sign-up that we have to check first. */
 export default async function Thanks() {

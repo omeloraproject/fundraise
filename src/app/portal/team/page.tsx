@@ -1,7 +1,7 @@
 import { PageHeader, ReviewPage, SectionCard, SectionTitle } from '@omelora/sunrise';
-import { captainsOf } from '@/lib/phase2/access';
-import { pendingInvites } from '@/lib/phase2/invites';
-import { portalData } from '@/lib/phase2/portal-data';
+import { captainsOf } from '@/lib/fundraise/access';
+import { pendingInvites } from '@/lib/fundraise/invites';
+import { portalData } from '@/lib/fundraise/portal-data';
 import { CopyLink } from '../invite/copy-link';
 import { InviteForm } from './InviteForm';
 

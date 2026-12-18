@@ -2,8 +2,8 @@ import { after } from "next/server";
 import { ReviewPage } from "@omelora/sunrise";
 import { AdminHeader } from "@/components/dashboard/AdminHeader";
 import { LinksNotice } from "@/components/dashboard/LinksNotice";
-import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { getClubOptions, getClubs, pickProject } from "@/lib/phase2/admin-data";
+import { requireFundraiseAdmin } from "@/lib/fundraise/admin";
+import { getClubOptions, getClubs, pickProject } from "@/lib/fundraise/admin-data";
 import { RecruitmentTable } from "./RecruitmentTable";
 
 export default async function RecruitmentPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {

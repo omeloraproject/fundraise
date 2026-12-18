@@ -1,9 +1,9 @@
 import { ChevronDown } from "lucide-react";
 import { DetailField, SectionLabel, buttonClasses } from "@omelora/sunrise";
-import { clubPagePath, resultsPath } from "@/lib/phase2/club-links";
-import { methodLabel } from "@/lib/phase2/methods";
-import { otherFundraisers, type OtherFundraiser } from "@/lib/phase2/other-fundraisers";
-import { longDate, money, today } from "@/lib/phase2/project-data";
+import { clubPagePath, resultsPath } from "@/lib/fundraise/club-links";
+import { methodLabel } from "@/lib/fundraise/methods";
+import { otherFundraisers, type OtherFundraiser } from "@/lib/fundraise/other-fundraisers";
+import { longDate, money, today } from "@/lib/fundraise/project-data";
 
 /** A card for each other project this club fundraised for. Open one to see the details. */
 export async function OtherFundraisers({ teamId, club, editable }: {

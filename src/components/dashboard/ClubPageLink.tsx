@@ -3,7 +3,7 @@ import { useTransition } from "react";
 import { ExternalLink } from "lucide-react";
 import { Button, buttonClasses, useToast } from "@omelora/sunrise";
 import { makeClubPage } from "@/app/admin/actions";
-import { clubPagePath, clubPageUrl } from "@/lib/phase2/club-links";
+import { clubPagePath, clubPageUrl } from "@/lib/fundraise/club-links";
 import { CopyButton } from "./CopyButton";
 
 /** A club's public page, or a button to make it. */

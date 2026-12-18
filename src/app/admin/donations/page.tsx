@@ -1,8 +1,8 @@
 import { ReviewPage } from "@omelora/sunrise";
 import { AdminHeader } from "@/components/dashboard/AdminHeader";
-import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { getDonations, pickProject } from "@/lib/phase2/admin-data";
-import { longDate } from "@/lib/phase2/project-data";
+import { requireFundraiseAdmin } from "@/lib/fundraise/admin";
+import { getDonations, pickProject } from "@/lib/fundraise/admin-data";
+import { longDate } from "@/lib/fundraise/project-data";
 import { DonationsTable } from "./DonationsTable";
 
 export default async function DonationsPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {

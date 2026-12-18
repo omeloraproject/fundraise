@@ -1,8 +1,8 @@
 "use server";
 import { updateRecord } from "@/lib/airtable";
-import { portalData } from "@/lib/phase2/portal-data";
-import { longDate, projectId, str, today } from "@/lib/phase2/project-data";
-import { read } from "@/lib/phase2/tables";
+import { portalData } from "@/lib/fundraise/portal-data";
+import { longDate, projectId, str, today } from "@/lib/fundraise/project-data";
+import { read } from "@/lib/fundraise/tables";
 import { eventDates } from "./dates";
 
 type Answer = { ok: boolean; message: string };

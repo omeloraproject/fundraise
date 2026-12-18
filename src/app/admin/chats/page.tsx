@@ -2,8 +2,8 @@ import { ExternalLink, MessageCircle } from "lucide-react";
 import { EmptyState, ReviewPage, SectionLabel, buttonClasses } from "@omelora/sunrise";
 import { AdminHeader } from "@/components/dashboard/AdminHeader";
 import { CopyButton } from "@/components/dashboard/CopyButton";
-import { requireFundraiseAdmin } from "@/lib/phase2/admin";
-import { getChats } from "@/lib/phase2/admin-data";
+import { requireFundraiseAdmin } from "@/lib/fundraise/admin";
+import { getChats } from "@/lib/fundraise/admin-data";
 
 const AIRTABLE = `https://airtable.com/${process.env.AIRTABLE_BASE_ID}/tblAHC42OuG0YxwIe`;
 

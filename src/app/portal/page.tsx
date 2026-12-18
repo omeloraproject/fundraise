@@ -6,12 +6,12 @@ import { SignOut } from './sign-out';
 import { NextStep } from './next-step';
 import { YourPage } from './your-page';
 import { DashboardPage, DashboardHeader, LinkCard, ProgressBar, SectionLabel, SummaryCard } from '@omelora/sunrise';
-import { GROUP_CHAT_URL, OFFICE_HOURS_URL, SUPPORT_EMAIL } from '@/lib/phase2/links';
-import { nextStep, type ClubProgress } from '@/lib/phase2/next-step';
-import { portalData } from '@/lib/phase2/portal-data';
-import { httpsUrl, longDate, money, str, today } from '@/lib/phase2/project-data';
-import { read } from '@/lib/phase2/tables';
-import { realIdea } from '@/lib/phase2/idea';
+import { GROUP_CHAT_URL, OFFICE_HOURS_URL, SUPPORT_EMAIL } from '@/lib/fundraise/links';
+import { nextStep, type ClubProgress } from '@/lib/fundraise/next-step';
+import { portalData } from '@/lib/fundraise/portal-data';
+import { httpsUrl, longDate, money, str, today } from '@/lib/fundraise/project-data';
+import { read } from '@/lib/fundraise/tables';
+import { realIdea } from '@/lib/fundraise/idea';
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return <div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{value}</p></div>;

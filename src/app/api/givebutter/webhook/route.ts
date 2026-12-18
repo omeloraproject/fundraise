@@ -1,5 +1,5 @@
 import { getTransaction } from "@/lib/givebutter-api";
-import { links } from "@/lib/phase2/project-data";
+import { links } from "@/lib/fundraise/project-data";
 import { prisma } from "@/lib/prisma";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";

@@ -1,10 +1,10 @@
 import { Fragment } from 'react';
 import Link from 'next/link';
 import { Notice, PageHeader, ReviewPage, SectionCard, SectionTitle, buttonClasses } from '@omelora/sunrise';
-import { portalData } from '@/lib/phase2/portal-data';
-import { str, today } from '@/lib/phase2/project-data';
-import { realIdea } from '@/lib/phase2/idea';
-import { read } from '@/lib/phase2/tables';
+import { portalData } from '@/lib/fundraise/portal-data';
+import { str, today } from '@/lib/fundraise/project-data';
+import { realIdea } from '@/lib/fundraise/idea';
+import { read } from '@/lib/fundraise/tables';
 import { OtherFundraisers } from './OtherFundraisers';
 import { FundraiserForm } from './FundraiserForm';
 import { YourPage } from '../your-page';

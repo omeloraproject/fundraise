@@ -3,13 +3,13 @@ import { AuthCard } from "@omelora/sunrise";
 import { auth } from "@/auth";
 import { eventDates } from "@/app/portal/change/dates";
 import { AlreadyIn } from "@/components/signup/AlreadyIn";
-import { accessibleTeams } from "@/lib/phase2/access";
-import { getClubOptions } from "@/lib/phase2/admin-data";
-import { clubFromLink } from "@/lib/phase2/club-invite";
-import { isClubCode } from "@/lib/phase2/club-links";
-import { projectId, today } from "@/lib/phase2/project-data";
-import { submitRecruitment } from "@/lib/phase2/recruitment-service";
-import { clubsAlreadyIn, signUpProject } from "@/lib/phase2/signup-data";
+import { accessibleTeams } from "@/lib/fundraise/access";
+import { getClubOptions } from "@/lib/fundraise/admin-data";
+import { clubFromLink } from "@/lib/fundraise/club-invite";
+import { isClubCode } from "@/lib/fundraise/club-links";
+import { projectId, today } from "@/lib/fundraise/project-data";
+import { submitRecruitment } from "@/lib/fundraise/recruitment-service";
+import { clubsAlreadyIn, signUpProject } from "@/lib/fundraise/signup-data";
 import { SignUpForm } from "./SignUpForm";
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ club?: string }> }) {
