@@ -67,3 +67,34 @@ export function avatarColorForName(name: string): string {
   }
   return AVATAR_COLORS[hash] ?? AVATAR_COLORS[0];
 }
+
+/** "2027-01-01" as "January 1, 2027". */
+export function longDate(date: string, style: "long" | "short" = "long") {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(date)) return "";
+  // A plain date has no time zone. A time, like a gift's, is shown as New York's date.
+  return new Intl.DateTimeFormat("en-US", {
+    month: style, day: "numeric", year: "numeric", timeZone: date.includes("T") ? "America/New_York" : "UTC"
+  }).format(new Date(date));
+}
+
+/** "Pick a day from January 1 to February 28, 2027." */
+export function dateRange(min: string, max: string) {
+  const [from, to] = [longDate(min), longDate(max)];
+  if (!from || !to) return from ? `Pick a day from ${from} on.` : "";
+  return `Pick a day from ${min.slice(0, 4) === max.slice(0, 4) ? from.replace(/, \d{4}$/, "") : from} to ${to}.`;
+}
+
+/** Dollars typed into a box, like "250", "$12.50" or "1,200". Null if it isn't an amount. */
+export function parseDollars(typed: string): number | null {
+  const text = typed.trim().replace(/^\$\s*/, "").replace(/,(?=\d{3}(\D|$))/g, "");
+  return /^\d+(\.\d{1,2})?$/.test(text) && Number(text) <= 1_000_000 ? Number(text) : null;
+}
+
+/** Slugify a name segment: lowercase, non-alphanumerics → hyphens. */
+export function slugifySegment(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}

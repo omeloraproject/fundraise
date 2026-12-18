@@ -12,7 +12,46 @@
  * store them as first-class fields.
  */
 
+import { revalidateTag, unstable_cache } from "next/cache";
+import { slugifySegment } from "./format";
+
+export { slugifySegment };
+
 const AIRTABLE_API_URL = "https://api.airtable.com/v0";
+const AIRTABLE_UPLOAD_URL = "https://content.airtable.com/v0";
+
+// Airtable allows 5 requests a second, then blocks the base for 30 seconds.
+// This waits its turn, with a little room to spare.
+const WINDOW_MS = 1100;
+const recentRequests: number[] = [];
+
+async function airtableFetch(url: string, init: RequestInit): Promise<Response> {
+  const res = await takeTurn(url, init);
+  if (res.status !== 429) return res;
+  // Too many requests from all our servers together. Airtable ignored this one
+  // and needs 30 seconds before it answers again.
+  await new Promise((resolve) => setTimeout(resolve, 30_500));
+  return takeTurn(url, init);
+}
+
+async function takeTurn(url: string, init: RequestInit): Promise<Response> {
+  for (;;) {
+    const now = Date.now();
+    while (recentRequests.length && now - recentRequests[0] >= WINDOW_MS) recentRequests.shift();
+    if (recentRequests.length < 5) break;
+    const wait = recentRequests[0] + WINDOW_MS - now;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+  recentRequests.push(Date.now());
+  return fetch(url, { ...init, cache: "no-store" });
+}
+
+const tableTag = (table: string) => `airtable:${table}`;
+
+/** Forget the saved copy of a table. Every write below does this by itself. */
+export function invalidateTable(table: string) {
+  revalidateTag(tableTag(table), { expire: 0 });
+}
 
 function getConfig() {
   const apiKey = process.env.AIRTABLE_API_KEY;
@@ -40,7 +79,7 @@ type AirtableListResponse<TFields> = {
 
 export async function listAllRecords<TFields>(
   table: string,
-  options?: { filterByFormula?: string }
+  options?: { filterByFormula?: string; fields?: string[] }
 ): Promise<Array<{ id: string; createdTime: string; fields: TFields }>> {
   const { apiKey, baseId } = getConfig();
   const records: Array<{ id: string; createdTime: string; fields: TFields }> =
@@ -53,14 +92,14 @@ export async function listAllRecords<TFields>(
     if (options?.filterByFormula) {
       params.set("filterByFormula", options.filterByFormula);
     }
+    for (const field of options?.fields ?? []) params.append("fields[]", field);
 
     const url = `${AIRTABLE_API_URL}/${baseId}/${encodeURIComponent(table)}?${params}`;
-    const res = await fetch(url, {
+    const res = await airtableFetch(url, {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      cache: "no-store",
     });
 
     if (!res.ok) {
@@ -78,6 +117,62 @@ export async function listAllRecords<TFields>(
   return records;
 }
 
+type CachedRow = { id: string; fields: Record<string, unknown> };
+const loading = new Map<string, Promise<CachedRow[]>>();
+
+/**
+ * A saved copy of a table, so pages don't wait on Airtable. After a minute the
+ * next visit still gets the saved copy and a fresh one loads behind it.
+ * Ask only for the fields you need: one saved copy can't be over 2 MB.
+ */
+export function cachedRecords(
+  table: string,
+  options: { fields: string[]; filterByFormula?: string }
+): Promise<CachedRow[]> {
+  const key = JSON.stringify([table, options.filterByFormula ?? "", options.fields]);
+  const active = loading.get(key);
+  if (active) return active;
+
+  const request = unstable_cache(
+    async () => {
+      const rows = await listAllRecords<Record<string, unknown>>(table, options);
+      return rows.map(({ id, fields }) => ({ id, fields }));
+    },
+    ["airtable-v1", key],
+    { tags: [tableTag(table)], revalidate: 60 }
+  )().finally(() => loading.delete(key));
+
+  loading.set(key, request);
+  return request;
+}
+
+/**
+ * A saved copy that is never more than a minute old, for deciding who gets in.
+ * cachedRecords can hand out an older copy once after a quiet spell. This can't,
+ * because every minute has its own copy.
+ */
+export function recentRecords(
+  table: string,
+  options: { fields: string[]; filterByFormula?: string }
+): Promise<CachedRow[]> {
+  const minute = Math.floor(Date.now() / 60_000);
+  const key = JSON.stringify([table, options.filterByFormula ?? "", options.fields, minute]);
+  const active = loading.get(key);
+  if (active) return active;
+
+  const request = unstable_cache(
+    async () => {
+      const rows = await listAllRecords<Record<string, unknown>>(table, options);
+      return rows.map(({ id, fields }) => ({ id, fields }));
+    },
+    ["airtable-recent-v1", key],
+    { tags: [tableTag(table)], revalidate: 120 }
+  )().finally(() => loading.delete(key));
+
+  loading.set(key, request);
+  return request;
+}
+
 export async function createRecord<TFields extends object>(
   table: string,
   fields: TFields,
@@ -85,7 +180,7 @@ export async function createRecord<TFields extends object>(
 ): Promise<{ id: string; createdTime: string; fields: TFields }> {
   const { apiKey, baseId } = getConfig();
   const url = `${AIRTABLE_API_URL}/${baseId}/${encodeURIComponent(table)}`;
-  const res = await fetch(url, {
+  const res = await airtableFetch(url, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -95,13 +190,13 @@ export async function createRecord<TFields extends object>(
       fields,
       typecast: options?.typecast ?? false,
     }),
-    cache: "no-store",
   });
 
   if (!res.ok) {
     const body = await res.text();
     throw new Error(`Airtable ${table} create failed (${res.status}): ${body}`);
   }
+  invalidateTable(table);
 
   return (await res.json()) as {
     id: string;
@@ -120,12 +215,11 @@ export async function getRecord<TFields>(
 
   const { apiKey, baseId } = getConfig();
   const url = `${AIRTABLE_API_URL}/${baseId}/${encodeURIComponent(table)}/${id}`;
-  const res = await fetch(url, {
+  const res = await airtableFetch(url, {
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    cache: "no-store",
   });
 
   if (res.status === 404) return null;
@@ -144,15 +238,6 @@ export async function getRecord<TFields>(
     createdTime: string;
     fields: TFields;
   };
-}
-
-/** Slugify a name segment: lowercase, non-alphanumerics → hyphens. */
-export function slugifySegment(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
 }
 
 /**
@@ -276,6 +361,7 @@ export interface DonationFields {
   "Donor Email"?: string;
   Items?: string;
   "Linked Project"?: string[];
+  "Refunded At"?: string;
 }
 
 const OPTIONAL_DONATION_FIELDS = [
@@ -340,7 +426,7 @@ function mapDonationRecord(record: {
     donorName,
     donationDate,
     comment: record.fields.Comment?.trim() || null,
-    status: record.fields.Status ?? null,
+    status: record.fields["Refunded At"] ? "Refunded" : record.fields.Status ?? null,
     slug: record.fields.Slug?.trim() || null,
     personId: record.fields["Linked Person"]?.[0] ?? null,
     donorEmail: record.fields["Donor Email"]?.trim().toLowerCase() || null,
@@ -475,15 +561,44 @@ export async function createDonation(options: {
 }
 
 
-async function updateRecord<TFields extends object>(table: string, id: string, fields: TFields) {
+export async function updateRecord<TFields extends object>(table: string, id: string, fields: TFields) {
   const { apiKey, baseId } = getConfig();
-  const res = await fetch(`${AIRTABLE_API_URL}/${baseId}/${encodeURIComponent(table)}/${id}`, {
+  const res = await airtableFetch(`${AIRTABLE_API_URL}/${baseId}/${encodeURIComponent(table)}/${id}`, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ fields, typecast: true }),
-    cache: "no-store",
   });
   if (!res.ok) throw new Error(`Airtable ${table} update failed (${res.status}): ${await res.text()}`);
+  invalidateTable(table);
+}
+
+/** Add a file, up to 5 MB, to an attachment field. */
+export async function uploadAttachment(table: string, id: string, field: string, file: { name: string; type: string; bytes: Buffer }) {
+  const { apiKey, baseId } = getConfig();
+  const res = await airtableFetch(`${AIRTABLE_UPLOAD_URL}/${baseId}/${id}/${encodeURIComponent(field)}/uploadAttachment`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ contentType: file.type, filename: file.name, file: file.bytes.toString("base64") }),
+  });
+  if (!res.ok) throw new Error(`Airtable ${table} upload failed (${res.status}): ${await res.text()}`);
+  invalidateTable(table);
+}
+
+/** Make the same change to many records. Airtable takes 10 at a time. */
+export async function updateRecords(table: string, ids: string[], fields: Record<string, unknown>) {
+  const { apiKey, baseId } = getConfig();
+  try {
+    for (let i = 0; i < ids.length; i += 10) {
+      const res = await airtableFetch(`${AIRTABLE_API_URL}/${baseId}/${encodeURIComponent(table)}`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ records: ids.slice(i, i + 10).map((id) => ({ id, fields })), typecast: true }),
+      });
+      if (!res.ok) throw new Error(`Airtable ${table} update failed (${res.status}): ${await res.text()}`);
+    }
+  } finally {
+    invalidateTable(table);
+  }
 }
 
 /** Every Donation, newest first. The table is small; reads stay simple. */

@@ -26,6 +26,16 @@ givebutter-widget {
 
 givebutter-widget button,
 givebutter-widget [role="button"] {
-  --gb-primary: #ff971e;
-  --gb-brand: #ff971e;
+  --gb-primary: #1aa1ff;
+  --gb-brand: #1aa1ff;
 }
+
+/* Seven admin pages have to fit across a phone. */
+@media (max-width: 767px) {
+  nav[aria-label="Mobile navigation"] { gap: 0; padding-inline: 0.25rem; }
+  nav[aria-label="Mobile navigation"] > a { flex: 1 1 auto; min-width: 0; padding-inline: 0.125rem; font-size: 0.625rem; white-space: nowrap; }
+}
+
+/* Match omelora.org: DM Sans headings, Sora body. */
+body { font-family: var(--font-sora), "Sora", sans-serif; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-dm-sans), "DM Sans", sans-serif; }

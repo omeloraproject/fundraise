@@ -1,6 +1,9 @@
+import { getTransaction } from "@/lib/givebutter-api";
+import { links } from "@/lib/phase2/project-data";
+import { prisma } from "@/lib/prisma";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createDonation, fetchAllDonations, updateDonation } from "@/lib/airtable";
+import { createDonation, createRecord, fetchAllDonations, listAllRecords, updateDonation } from "@/lib/airtable";
 import { pickPendingMatch, type ConfirmedTransaction } from "@/lib/donationMatching";
 
 export const dynamic = "force-dynamic";
@@ -14,27 +17,15 @@ function signatureIsValid(header: string | null): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/**
- * Ask Givebutter's API whether this transaction really exists, so a test
- * event ("sample_tid") or a forged request can never mark a gift Verified.
- * Returns false when the API key is missing, so nothing is trusted unchecked.
- */
-async function transactionExists(id: string): Promise<boolean> {
-  const apiKey = process.env.GIVEBUTTER_API_KEY;
-  if (!apiKey) {
-    console.warn("[givebutter webhook] GIVEBUTTER_API_KEY is not set; ignoring the event");
-    return false;
-  }
-  const res = await fetch(`https://api.givebutter.com/v1/transactions/${encodeURIComponent(id)}`, {
-    headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
-    cache: "no-store",
-  });
-  if (res.status === 404) return false;
-  if (!res.ok) throw new Error(`Givebutter transaction lookup failed (${res.status})`);
-  const body = (await res.json()) as { data?: { status?: string }; status?: string };
-  const status = (body.data?.status ?? body.status ?? "").toLowerCase();
-  return !["failed", "cancelled", "canceled", "voided"].includes(status);
-}
+const FAILED = ["failed", "cancelled", "canceled", "voided"];
+
+/** Which Givebutter form a payment was made on. */
+const formId = (t: Record<string, unknown>) =>
+  String((t.campaign as Record<string, unknown> | undefined)?.id ?? t.campaign_id ?? "");
+
+/** The club a Givebutter form belongs to. */
+const findClub = async (form: string) =>
+  (await listAllRecords<Record<string, unknown>>("Team Fundraisers")).find((f) => f.fields["Givebutter Campaign ID"] === form);
 
 type Payload = { event?: string; type?: string; data?: Record<string, unknown> };
 
@@ -43,9 +34,9 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : t
 
 /**
  * POST /api/givebutter/webhook
- * transaction.succeeded: confirm the matching Pending donation, or record an
- *   unattributed one so no real gift is lost.
- * refund.created: mark the donation Refunded so it stops counting.
+ * transaction.succeeded: credit the club whose form was used. Otherwise confirm the
+ *   matching project order, or record an uncredited gift so none is lost.
+ * refund.created: take the refunded money back off.
  */
 export async function POST(request: Request) {
   if (!signatureIsValid(request.headers.get("signature"))) {
@@ -62,6 +53,10 @@ export async function POST(request: Request) {
   const data = payload.data ?? {};
 
   try {
+    return await prisma.$transaction(async tx=>{
+    const lock="fundraise:givebutter-webhook:v1";
+    await tx.$executeRaw`INSERT INTO "FundraiseRegistrationLock" ("key","updatedAt") VALUES (${lock},NOW()) ON CONFLICT ("key") DO NOTHING`;
+    await tx.$queryRaw`SELECT "key" FROM "FundraiseRegistrationLock" WHERE "key"=${lock} FOR UPDATE`;
     const donations = await fetchAllDonations();
 
     if (event === "transaction.succeeded") {
@@ -73,13 +68,42 @@ export async function POST(request: Request) {
       // Givebutter retries deliveries; a transaction is recorded once.
       if (donations.some((d) => d.transactionId === id)) return NextResponse.json({ ok: true, duplicate: true });
 
-      if (!(await transactionExists(id))) {
+      // Ask Givebutter about the payment, so a test event or a forged request never counts.
+      // Without GIVEBUTTER_API_KEY this throws, and Givebutter tries again later.
+      const paid = await getTransaction(id);
+      if (!paid || FAILED.includes(String(paid.status ?? "").toLowerCase())) {
         return NextResponse.json({ ok: true, ignored: "not a real Givebutter transaction" });
       }
 
+      // Each club has its own form, so the form says whose gift this is.
+      const form = formId(paid) || formId(data);
+      const club = form ? await findClub(form) : undefined;
+      if (club) {
+        // Givebutter's answer has to agree with the event, in dollars or in cents.
+        const confirmed = num(paid.amount);
+        if (confirmed === null || ![amount, amount * 100].some((a) => Math.abs(a - confirmed) < 0.005)) {
+          throw new Error(`Transaction ${id}: the event says ${amount} but Givebutter says ${confirmed}`);
+        }
+        const email = str(data.email)?.toLowerCase();
+        const space = str((data.giving_space as Record<string, unknown> | null)?.name);
+        const hidden = data.anonymous === true || /^anonymous/i.test(space ?? "");
+        await createRecord("Donations", {
+          Value: amount,
+          Status: "Verified",
+          Source: "Givebutter",
+          "Donation Date": str(data.created_at) ?? new Date().toISOString(),
+          "Donor Name": hidden ? "Anonymous" : [str(data.first_name), str(data.last_name)].filter(Boolean).join(" ") || "Someone",
+          ...(email ? { "Donor Email": email } : {}),
+          "Givebutter Transaction ID": id,
+          "Givebutter Campaign ID": form,
+          "Linked Project": links(club.fields["Linked Project"]),
+          "Linked Team Project": [club.id],
+        }, { typecast: true });
+        return NextResponse.json({ ok: true, club: club.id });
+      }
+
       const campaignFilter = process.env.GIVEBUTTER_CAMPAIGN_ID;
-      const campaign = (data.campaign ?? {}) as Record<string, unknown>;
-      if (campaignFilter && String(campaign.id ?? data.campaign_id ?? "") !== campaignFilter) {
+      if (campaignFilter && form !== campaignFilter) {
         return NextResponse.json({ ok: true, ignored: "other campaign" });
       }
 
@@ -106,7 +130,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: true, matched: match.id });
       }
 
-      // A real gift we couldn't pair with a volunteer link: keep it, uncredited.
+      // A real gift that isn't for a club or a project order: keep it, uncredited.
       const created = await createDonation({
         value: amount,
         donorName,
@@ -124,12 +148,30 @@ export async function POST(request: Request) {
     if (event === "refund.created") {
       const transaction = (data.transaction ?? {}) as Record<string, unknown>;
       const id = str(data.transaction_id) ?? str(transaction.id);
-      const donation = id ? donations.find((d) => d.transactionId === id) : null;
-      if (donation) await updateDonation(donation.id, { Status: "Refunded" });
-      return NextResponse.json({ ok: true, refunded: donation?.id ?? null });
+      const saved = id ? donations.filter((d) => d.transactionId === id) : [];
+      if (id && !saved.length) {
+        // If the gift was to a club, its own event just hasn't arrived. Givebutter will try again.
+        const form = formId((await getTransaction(id)) ?? {});
+        if (form && (await findClub(form))) throw new Error(`Refund for ${id} came before the gift`);
+        return NextResponse.json({ ok: true, ignored: "not a gift we have" });
+      }
+
+      const refundId = str(data.id) ?? "";
+      const amount = num(data.amount);
+      for (const donation of saved) {
+        const note = `Refund ${refundId}`;
+        if (donation.status === "Refunded" || (refundId && donation.comment?.includes(note))) continue;
+        const partial = String(data.type ?? "").toLowerCase() !== "full" && amount !== null && amount > 0 && amount < donation.value;
+        await updateDonation(donation.id, partial ? {
+          Value: Math.round((donation.value - amount) * 100) / 100,
+          Comment: [donation.comment, `${note}: $${amount} of $${donation.value} given back.`].filter(Boolean).join("\n"),
+        } : { "Refunded At": new Date().toISOString() });
+      }
+      return NextResponse.json({ ok: true, refunded: saved.map((d) => d.id) });
     }
 
     return NextResponse.json({ ok: true, ignored: event || "unknown event" });
+    },{timeout:120000,maxWait:10000});
   } catch (error) {
     console.error("[givebutter webhook]", error instanceof Error ? error.message : error);
     // A 500 makes Givebutter retry later, which is what we want for Airtable outages.

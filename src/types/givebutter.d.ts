@@ -7,6 +7,10 @@ declare module "react" {
         HTMLAttributes<HTMLElement>,
         HTMLElement
       >;
+      "givebutter-giving-form": DetailedHTMLProps<
+        HTMLAttributes<HTMLElement> & { campaign: string },
+        HTMLElement
+      >;
     }
   }
 }
