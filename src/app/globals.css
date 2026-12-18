@@ -35,3 +35,7 @@ givebutter-widget [role="button"] {
   nav[aria-label="Mobile navigation"] { gap: 0; padding-inline: 0.25rem; }
   nav[aria-label="Mobile navigation"] > a { flex: 1 1 auto; min-width: 0; padding-inline: 0.125rem; font-size: 0.625rem; white-space: nowrap; }
 }
+
+/* Match omelora.org: DM Sans headings, Sora body. */
+body { font-family: var(--font-sora), "Sora", sans-serif; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-dm-sans), "DM Sans", sans-serif; }
