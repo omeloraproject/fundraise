@@ -145,3 +145,15 @@ test('a club without an idea shows no idea',()=>{
  assert.equal(realIdea(NO_IDEA),'');
  assert.equal(realIdea(' Movie night '),'Movie night');
 });
+
+import { remittanceState } from '../src/lib/fundraise/remittance-state.ts';
+test('legacy fundraiser payment requires positive proceeds and an available club link',()=>{
+ const pending={net:150,submitted:false,cancelled:false,paymentUrl:'https://fundraise.omelora.org/give/example'};
+ assert.equal(remittanceState(pending),'ready');
+ assert.equal(remittanceState({...pending,paymentUrl:''}),'unavailable');
+ assert.equal(remittanceState({...pending,net:0}),'nothing');
+ assert.equal(remittanceState({...pending,net:-10}),'nothing');
+ assert.equal(remittanceState({...pending,net:NaN}),'nothing');
+ assert.equal(remittanceState({...pending,submitted:true}),'submitted');
+ assert.equal(remittanceState({...pending,cancelled:true}),'cancelled');
+});

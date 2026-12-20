@@ -2,9 +2,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, X } from "lucide-react";
-import { Button, Input, Notice, Textarea, textLink } from "@omelora/sunrise";
+import { Button, Input, Notice, Textarea } from "@omelora/sunrise";
 import { formatUsd, parseDollars } from "@/lib/format";
-import { SUPPORT_EMAIL } from "@/lib/fundraise/links";
 import type { Results } from "@/lib/fundraise/fundraiser-rows";
 import type { Answer, ResultsInput } from "@/lib/fundraise/save-results";
 import { MAX_PHOTOS } from "./limits";
@@ -33,7 +32,7 @@ export function ResultsForm({ id, saved, photosSent, locked, save, addPhoto, byL
   locked: boolean;
   save: (input: ResultsInput) => Promise<Answer>;
   addPhoto: (form: FormData) => Promise<Answer>;
-  /** They came from a link and have no account, so we thank them right here. */
+  /** Legacy clubs go to their own no-login thank-you page. */
   byLink?: boolean;
 }) {
   const router = useRouter();
@@ -42,7 +41,6 @@ export function ResultsForm({ id, saved, photosSent, locked, save, addPhoto, byL
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
   const room = MAX_PHOTOS - photosSent - photos.length;
   const net = Math.round(((parseDollars(collected || "0") ?? NaN) - (parseDollars(spent || "0") ?? NaN)) * 100) / 100;
 
@@ -90,26 +88,12 @@ export function ResultsForm({ id, saved, photosSent, locked, save, addPhoto, byL
       }
       if (failed) return setError(`Your answers are saved, but ${failed} ${failed === 1 ? "photo" : "photos"} didn't go through. Press Save to try again.`);
       if (!byLink) return router.push("/dashboard");
-      setDone(true);
-      window.scrollTo(0, 0);
+      router.replace(`/results/${encodeURIComponent(id)}/thanks`);
     } catch {
       setError("Couldn't save that. Check your connection and try again.");
     } finally {
       setBusy("");
     }
-  }
-
-  if (done) {
-    return (
-      <div role="status" className="space-y-4">
-        <Notice tone="success">Thank you! We saved your answers.</Notice>
-        <p className="text-sm leading-relaxed text-foreground">
-          {net > 0 ? <>You have <strong>{formatUsd(net)}</strong> to send in. To pay with your club&apos;s card or a check, email </> : "Questions? Email "}
-          <a className={textLink} href={"mailto:" + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>{net > 0 ? " and we'll tell you how." : " and we'll help."}
-        </p>
-        <Button type="button" variant="outline" onClick={() => location.reload()}>Change my answers</Button>
-      </div>
-    );
   }
 
   return (
