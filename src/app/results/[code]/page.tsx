@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   AppNavbar,
-  PageTitle,
   PageDescription,
   SectionCard,
   textLink,
@@ -36,9 +35,9 @@ export default async function ResultsLinkPage({
         <SectionCard>
           <div className="space-y-6">
             <header>
-              <PageTitle align="center">
+              <h1 className="text-center text-2xl font-bold tracking-tight text-foreground sm:text-[1.65rem]">
                 Hi, {club.name}!
-              </PageTitle>
+              </h1>
 
               <PageDescription>
                 Thank you for fundraising for {club.project || "Omelora"}
