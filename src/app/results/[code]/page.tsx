@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   AppNavbar,
-  PageDescription,
   SectionCard,
   textLink,
 } from "@omelora/sunrise";
@@ -31,7 +30,7 @@ export default async function ResultsLinkPage({
     <div className="min-h-screen bg-sunrise-50">
       <AppNavbar appName="Fundraise" />
 
-      <main className="mx-auto max-w-xl px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto max-w-xl px-4 py-4 sm:px-6 sm:py-6">
         <SectionCard>
           <div className="space-y-6">
             <header>
@@ -39,11 +38,10 @@ export default async function ResultsLinkPage({
                 Hi, {club.name}!
               </h1>
 
-              <PageDescription>
-                Thank you for fundraising for {club.project || "Omelora"}
-                {club.idea ? ` with "${club.idea}"` : ""}.
-                This takes about two minutes.
-              </PageDescription>
+              <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">
+                Thank you for supporting {club.project || "Omelora"}!
+                Tell us how your fundraiser went.
+              </p>
             </header>
 
             {club.results ? (
