@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SectionCard, textLink } from "@omelora/sunrise";
-import { SiteHeader } from "@/components/SiteHeader";
+import { AppNavbar, SectionCard, textLink } from "@omelora/sunrise";
 import { ResultsForm } from "@/app/portal/results/ResultsForm";
 import { clubFromResultsLink } from "@/lib/fundraise/results-link";
 import { photoCount } from "@/lib/fundraise/save-results";
@@ -18,7 +17,7 @@ export default async function ResultsLinkPage({ params }: { params: Promise<{ co
 
   return (
     <div className="min-h-screen bg-sunrise-50">
-      <SiteHeader />
+      <AppNavbar appName="Fundraise" />
       <main className="mx-auto max-w-xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
         <div>
           <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground">Hi, {club.name}! How did it go?</h1>
