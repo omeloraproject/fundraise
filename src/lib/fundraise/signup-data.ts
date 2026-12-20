@@ -8,14 +8,18 @@ import { read } from "./tables";
 const num = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? v : 0;
 
 /** What the sign-up pages say about the current project. */
-export async function signUpProject() {
+export async function signUpProject(id = projectId()) {
   // Never save these pages at build time: sign-ups can open or close any day.
   await connection();
-  const fields = (await read.projects()).find(p => p.id === projectId())?.fields ?? {};
+  const fields = (await read.projects()).find(p => p.id === id)?.fields ?? {};
   const [goal, clubs] = [num(fields["Fundraising Goal"]), num(fields["Club Target"])];
   const [start, end] = [str(fields["Campaign Start"]), str(fields["Campaign End"])];
   return {
-    id: projectId(),
+    id,
+    slug: str(fields.Slug).trim(),
+    href: str(fields.Slug).trim()
+      ? "https://www.omelora.org/projects/" + encodeURIComponent(str(fields.Slug).trim())
+      : "https://www.omelora.org/projects",
     name: str(fields["Project Name"]).trim(),
     summary: str(fields.Summary).trim(),
     story: str(fields["Project Summary"]).trim(),
@@ -33,9 +37,29 @@ export async function signUpProject() {
   };
 }
 /** Clubs that already signed up for the current project and have a captain. Their friends need an invite. */
-export async function clubsAlreadyIn() {
+export async function clubsAlreadyIn(id = projectId()) {
   const [participations, captained] = await Promise.all([read.participations(), teamsWithCaptains()]);
-  return new Set(participations.filter(p => links(p.fields.Project).includes(projectId()))
+  return new Set(participations.filter(p => links(p.fields.Project).includes(id))
     .flatMap(p => links(p.fields.Team)).filter(id => captained.has(id)));
 }
 export type SignUpProject = Awaited<ReturnType<typeof signUpProject>>;
+
+
+/** Resolve a registration project by its public slug. */
+export async function signUpProjectBySlug(slug: string) {
+  await connection();
+  const row = (await read.projects()).find(
+    p => str(p.fields.Slug).trim() === slug
+  );
+  return row ? signUpProject(row.id) : null;
+}
+
+/** Projects currently accepting club registrations. */
+export async function openSignUpProjects() {
+  await connection();
+  const rows = (await read.projects()).filter(
+    p => p.fields["Registration Open"] === true &&
+      str(p.fields.Slug).trim()
+  );
+  return Promise.all(rows.map(p => signUpProject(p.id)));
+}

@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server";
+import { readJsonObject, RequestBodyError } from "@/lib/request-json";
 import { signIn } from "@/auth";
 import { getClubOptions } from "@/lib/fundraise/admin-data";
 import { clubFromLink } from "@/lib/fundraise/club-invite";
 import { clubsAlreadyIn, signUpProject } from "@/lib/fundraise/signup-data";
-import { packSignUp, type PendingSignUp } from "@/lib/fundraise/sign-up-token";
+import type { PendingSignUp } from "@/lib/fundraise/sign-up-token";
+import {
+  createPendingRegistration,
+  discardPendingRegistration,
+  purgeExpiredRegistrations,
+} from "@/lib/fundraise/pending-registration";
+import { parseDollars } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +25,17 @@ const no = (error: string, status = 400) => NextResponse.json({ error }, { statu
  * Nothing is saved until they enter it, so a wrong or made-up email never adds a club.
  */
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null) as Record<string, unknown> | null;
-  if (!body) return no("Invalid request");
+  let body: Record<string, unknown>;
+
+  try {
+    body = await readJsonObject(request);
+  } catch (error) {
+    if (error instanceof RequestBodyError) {
+      return no(error.message, error.status);
+    }
+
+    return no("Invalid request");
+  }
   // Bots fill this hidden box. Answer as if it worked and send nothing.
   if (text(body.website, 100)) return NextResponse.json({ ok: true });
 
@@ -34,16 +50,59 @@ export async function POST(request: Request) {
   if (!EMAIL.test(signUp.email)) return no("Enter a valid email address.");
   if (signUp.instagram && !/^[a-z0-9._]{1,30}$/i.test(signUp.instagram)) return no("Check your club's Instagram username, or leave it empty.");
 
+  const idea = typeof body.idea === "string" ? body.idea.trim() : "";
+  const method = text(body.method, 40);
+  const goal = text(body.goal, 40);
+  const eventDate = text(body.eventDate, 20);
+
+  if (!idea || idea.length > 2000) {
+    return no("Tell us your fundraiser idea.");
+  }
+
+  if (!["donation", "ticketed-event", "product-sale", "offline", "hybrid"].includes(method)) {
+    return no("Choose a fundraiser type.");
+  }
+
+  const parsedGoal = goal ? parseDollars(goal) : null;
+
+  if (goal && (
+    parsedGoal === null ||
+    !Number.isFinite(parsedGoal) ||
+    parsedGoal <= 0
+  )) {
+    return no("Enter a valid fundraising goal.");
+  }
+
+  if (eventDate && (
+    !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) ||
+    Number.isNaN(Date.parse(eventDate)) ||
+    new Date(eventDate).toISOString().slice(0, 10) !== eventDate
+  )) {
+    return no("Enter a valid fundraiser date.");
+  }
+
+  signUp.idea = idea;
+  signUp.method = method;
+  signUp.goal = parsedGoal === null ? "" : String(parsedGoal);
+  signUp.eventDate = eventDate;
+
   try {
-    const [project, taken] = await Promise.all([signUpProject(), clubsAlreadyIn()]);
+    const [project, taken] = await Promise.all([signUpProject(signUp.projectId), clubsAlreadyIn(signUp.projectId)]);
     if (!project.open || signUp.projectId !== project.id) return no("Sign-ups for this project aren't open right now.", 409);
+
+    if (eventDate && (
+      (project.start && eventDate < project.start) ||
+      (project.end && eventDate > project.end)
+    )) {
+      return no("Choose a date within the project period.");
+    }
 
     if (code) {
       const club = await clubFromLink(code);
       if (!club || club.projectId !== project.id) return no("That sign-up link doesn't work anymore. Pick your club from the list.");
       if (taken.has(club.teamId)) return no("Your club is already in. Ask its captain to send you an invite.", 409);
       signUp.code = code;
-    } else if (teamId) {
+    } else if (teamId && teamId !== "new") {
       if (!(await getClubOptions()).some(c => c.id === teamId)) return no("Pick your club from the list, or add it.");
       if (taken.has(teamId)) return no("Your club is already in. Ask its captain to send you an invite.", 409);
       signUp.teamId = teamId;
@@ -53,9 +112,29 @@ export async function POST(request: Request) {
       signUp.clubLocation = clubLocation;
     }
 
-    const next = "/register/finish?t=" + packSignUp(signUp);
-    const to = await signIn("email", { email: signUp.email, redirect: false, redirectTo: next });
-    if (typeof to === "string" && /[?&]error=AccessDenied/.test(to)) return no(TOO_MANY, 429);
+    await purgeExpiredRegistrations().catch(() => undefined);
+    const token = await createPendingRegistration(signUp);
+    const next = "/register/finish?t=" + token;
+    let to;
+
+    try {
+      to = await signIn("email", {
+        email: signUp.email,
+        redirect: false,
+        redirectTo: next
+      });
+    } catch (error) {
+      if ((error as { type?: string })?.type === "AccessDenied") {
+        await discardPendingRegistration(token).catch(() => undefined);
+      }
+
+      throw error;
+    }
+
+    if (typeof to === "string" && /[?&]error=AccessDenied/.test(to)) {
+      await discardPendingRegistration(token).catch(() => undefined);
+      return no(TOO_MANY, 429);
+    }
     if (typeof to === "string" && /[?&]error=/.test(to)) throw new Error("The email didn't go out: " + to);
     return NextResponse.json({ ok: true, next });
   } catch (error) {

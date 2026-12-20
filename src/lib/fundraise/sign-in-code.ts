@@ -73,7 +73,7 @@ export function withCodes(adapter: Adapter): Adapter {
 
 /** Only pages on this site. */
 export const safeNext = (next: unknown) =>
-  typeof next === "string" && next.length < 5000 && /^\/(?![/\\])/.test(next) && !/[\s\\]/.test(next) ? next : "/workspace";
+  typeof next === "string" && next.length < 5000 && /^\/(?![/\\])/.test(next) && !/[\s\\]/.test(next) ? next : "/dashboard";
 
 /** Where the browser goes to use a code: it signs them in, then opens `next`. */
 export const codeSignInPath = (email: string, code: string, next: string) =>

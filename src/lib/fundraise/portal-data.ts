@@ -19,7 +19,7 @@ export async function portalData({ fresh = false } = {}) {
   const [access, history, fundraisers, donations] = await Promise.all([
     teamAccess(email, { fresh }), read.participations(), read.fundraisers(), read.donations(),
   ]);
-  if (!access.ids.length) redirect('/workspace');
+  if (!access.ids.length) redirect('/dashboard');
 
   const names = await teamNames(access.ids);
   const gifts = verifiedGifts(donations, projectId());

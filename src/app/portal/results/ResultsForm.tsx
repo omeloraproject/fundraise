@@ -89,7 +89,7 @@ export function ResultsForm({ id, saved, photosSent, locked, save, addPhoto, byL
         if (sent.ok) remove(photo); else failed++;
       }
       if (failed) return setError(`Your answers are saved, but ${failed} ${failed === 1 ? "photo" : "photos"} didn't go through. Press Save to try again.`);
-      if (!byLink) return router.push("/portal");
+      if (!byLink) return router.push("/dashboard");
       setDone(true);
       window.scrollTo(0, 0);
     } catch {

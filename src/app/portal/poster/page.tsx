@@ -11,7 +11,7 @@ export default async function Poster() {
   const [teams, project] = await Promise.all([portalData(), read.currentProject()]);
   return (
     <ReviewPage width="md">
-      <PageHeader wrap title="Fundraiser poster" actions={<Link href="/portal/fundraiser" className={buttonClasses({ variant: "outline", size: "sm" })}>Back</Link>} />
+      <PageHeader wrap title="Fundraiser poster" actions={<Link href="/dashboard" className={buttonClasses({ variant: "outline", size: "sm" })}>Back</Link>} />
       {teams.map(t => {
         const f = t.participation.length === 1 ? t.participation[0].fields : null;
         return (

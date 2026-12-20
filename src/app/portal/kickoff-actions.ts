@@ -8,5 +8,5 @@ export async function saveKickoff(form: FormData) {
  const team=(await portalData({ fresh: true })).find(t=>t.editable&&t.participation.length===1&&t.participation[0].id===id);
  if(!team||team.participation[0].fields['Meeting Completed']) throw new Error('Kickoff update unavailable');
  await updateRecord('Teams History',id,{'Meeting Scheduled':form.get('scheduled')==='on'?today():null});
- revalidatePath('/portal');
+ revalidatePath('/dashboard');
 }

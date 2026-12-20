@@ -20,14 +20,14 @@ export default async function SignIn({ searchParams }: {
   const params = await searchParams;
   const club = clubQuery(params.club);
   const registering = params.next === "register";
-  const destination = registering ? "/register" + club : "/workspace";
+  const destination = registering ? "/register" + club : "/dashboard";
 
   // Someone who is already signed in has nothing to do here.
   if ((await auth())?.user?.email) redirect(destination);
 
   return (
     <SignInCard
-      title={registering ? "First, what's your email?" : "Sign in to Omelora Fundraise"}
+      title={registering ? "First, what's your email?" : "Sign in to Fundraise"}
       callbackUrl={destination}
       hint={registering ? "We'll send you a code to keep going. There's no password to remember." : undefined}
       initialError={authErrorMessage(params.error)}

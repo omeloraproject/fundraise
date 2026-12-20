@@ -19,7 +19,7 @@ export default async function AdminLayout({
     .map(value => value.trim().toLowerCase())
     .filter(Boolean);
 
-  if (!admins.includes(email)) redirect("/portal");
+  if (!admins.includes(email)) redirect("/dashboard");
 
   return (
     <DashboardShell email={email} name={session?.user?.name} admin>

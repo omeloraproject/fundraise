@@ -11,6 +11,10 @@ export type PendingSignUp = {
   clubName?: string;
   clubLocation?: string;
   instagram?: string;
+  idea?: string;
+  method?: string;
+  goal?: string;
+  eventDate?: string;
 };
 
 const DAY = 24 * 60 * 60 * 1000;

@@ -10,5 +10,5 @@ export async function reportFunds(form:FormData){
  if(!/^\d+(\.\d{1,2})?$/.test(amount)||!Number.isSafeInteger(cents)||cents<0||cents>100000000)throw new Error('Invalid amount');
  if(team.participation[0].fields['Funds Submitted'])throw new Error('Contact staff to amend a submitted report');
  await updateRecord('Teams History',id,{'Reported Cents':cents});
- revalidatePath('/portal/funds');revalidatePath('/portal');
+ revalidatePath('/portal/funds');revalidatePath('/dashboard');
 }

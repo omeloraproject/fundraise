@@ -6,7 +6,12 @@ export const SITE = "https://fundraise.omelora.org";
 
 /** Each project's page is on omelora.org, and clubs sign up there. It sends record IDs on to the page's full address. */
 const PROJECT_PAGES = "https://www.omelora.org/projects/";
-export const projectPageUrl = (projectId: string, code?: unknown) => `${PROJECT_PAGES}${projectId}${clubQuery(code)}#register`;
+export const projectPageUrl = (projectId: string, code?: unknown) => {
+  const url = new URL(encodeURIComponent(projectId), PROJECT_PAGES);
+  url.searchParams.set("register", "true");
+  if (isClubCode(code)) url.searchParams.set("team", code);
+  return url.toString();
+};
 
 export const clubLink = (recruitmentId: string) => `${SITE}/join/${recruitmentId.slice(3)}`;
 

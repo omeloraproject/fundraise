@@ -61,5 +61,5 @@ export async function acceptCaptain(form:FormData){
  if(inviteDetails(f.Evidence).expires<Date.now())throw new Error('Invitation expired');
  const ids=new Set(terms.filter(t=>links(t.fields.Team).includes(team)&&active(t.fields,today)).flatMap(t=>links(t.fields.Captain)));if(ids.size>=5&&!ids.has(person))throw new Error('Captain limit reached');
  if(!ids.has(person))await updateRecord('Captains History',term.id,{'Access Status':'approved','Start Date':today});
- });redirect('/portal');
+ });redirect('/dashboard');
 }

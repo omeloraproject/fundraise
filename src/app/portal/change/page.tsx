@@ -15,7 +15,7 @@ export default async function ChangePage() {
 
   return (
     <ReviewPage width="sm">
-      <PageHeader title="Something changed?" actions={<Link href="/portal" className={buttonClasses({ variant: "outline", size: "sm" })}>Back</Link>} />
+      <PageHeader title="Something changed?" actions={<Link href="/dashboard" className={buttonClasses({ variant: "outline", size: "sm" })}>Back</Link>} />
       {teams.map(t => {
         const p = t.participation.length === 1 ? t.participation[0] : null;
         const settled = !!t.results || !!p?.fields["Funds Submitted"];

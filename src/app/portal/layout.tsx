@@ -19,7 +19,7 @@ export default async function PortalLayout({
     .map(value => value.trim().toLowerCase())
     .filter(Boolean);
 
-  if (admins.includes(email)) redirect("/admin");
+  if (admins.includes(email)) redirect("/dashboard");
 
   // The sign-in session often has no name, so show the one the captain gave us.
   let name = session?.user?.name ?? null;

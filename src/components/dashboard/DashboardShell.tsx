@@ -5,11 +5,11 @@ import type { NavigationItem } from "@omelora/sunrise";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { BookOpen, CalendarDays, ClipboardList, HandHeart, Home, Link2, MessageCircle, Users, Wallet } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardList, Home, Link2, MessageCircle, Users, Wallet } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 const adminNavigation: NavigationItem[] = [
-  { label: "Overview", path: "/admin", icon: Home, exact: true },
+  { label: "Home", path: "/dashboard", icon: Home, exact: true },
   { label: "Recruitment", path: "/admin/recruitments", icon: ClipboardList },
   { label: "Liaisons", path: "/admin/liaisons", icon: Link2 },
   { label: "Teams", path: "/admin/teams", icon: Users },
@@ -19,17 +19,15 @@ const adminNavigation: NavigationItem[] = [
 ];
 
 const clubNavigation: NavigationItem[] = [
-  { label: "Overview", path: "/portal", icon: Home, exact: true },
-  { label: "My Fundraiser", path: "/portal/fundraiser", icon: HandHeart, aliases: ["/portal/poster", "/portal/results", "/portal/change"] },
+  { label: "Home", path: "/dashboard", icon: Home, exact: true },
   { label: "My Team", path: "/portal/team", icon: Users },
-  { label: "Send Money", path: "/portal/funds", icon: Wallet },
   { label: "Resources", path: "/portal/resources", icon: BookOpen },
 ];
 
 /** Loads each admin page ahead of the click, and stays on the project you picked. */
 function AdminLink({ href, ...props }: ComponentProps<typeof Link>) {
   const project = useSearchParams().get("project");
-  const keep = project && href !== "/admin" && href !== "/admin/chats" ? "?project=" + encodeURIComponent(project) : "";
+  const keep = project && href !== "/dashboard" && href !== "/admin/chats" ? "?project=" + encodeURIComponent(project) : "";
   return <Link {...props} href={href + keep} prefetch />;
 }
 
@@ -38,11 +36,13 @@ export function DashboardShell({
   email,
   name,
   admin = false,
+  pendingOnly = false,
 }: {
   children: ReactNode;
   email: string;
   name?: string | null;
   admin?: boolean;
+  pendingOnly?: boolean;
 }) {
   const pathname = usePathname();
   const displayName = name || email.split("@")[0];
@@ -59,7 +59,7 @@ export function DashboardShell({
       subtitle={admin ? "Administration" : "Club Portal"}
       logoUrl="https://images.fillout.com/orgid-737092/flowpublicid-uti4bix9xv/widgetid-default/uLyhUKhp6oTaSjVFoLd2M8/LOGO.png"
       pathname={pathname}
-      navItems={admin ? adminNavigation : clubNavigation}
+      navItems={admin ? adminNavigation : pendingOnly ? clubNavigation.slice(0, 1) : clubNavigation}
       link={admin ? AdminLink : Link}
       displayName={displayName}
       email={email}

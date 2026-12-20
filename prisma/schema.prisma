@@ -71,3 +71,16 @@ model FundraiseRegistrationLock {
   participationId String?
   updatedAt       DateTime @updatedAt
 }
+
+
+// Temporary registration answers awaiting email verification.
+model FundraisePendingRegistration {
+  id          String    @id
+  payload     Json
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  completedAt DateTime?
+  destination String?
+
+  @@index([expiresAt])
+}

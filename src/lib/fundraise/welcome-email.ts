@@ -16,7 +16,7 @@ export function sendWelcomeSoon({ to, club, project }: { to: string; club: strin
         heading: "You're in!",
         body: `${club} is fundraising for ${project}. Your club's home has everything you need. Start by booking your kickoff call, and we'll plan it with you.`,
         button: "Go to your club's home",
-        url: SITE + "/portal",
+        url: SITE + "/dashboard",
         footer: "Sign in with this email address. Questions? Reply to this email and we'll help.",
       };
       const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({

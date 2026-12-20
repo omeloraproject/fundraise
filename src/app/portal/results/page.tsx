@@ -12,7 +12,7 @@ export default async function ResultsPage() {
 
   return (
     <ReviewPage width="sm">
-      <PageHeader title="How did it go?" actions={<Link href="/portal" className={buttonClasses({ variant: "outline", size: "sm" })}>Back</Link>} />
+      <PageHeader title="How did it go?" actions={<Link href="/dashboard" className={buttonClasses({ variant: "outline", size: "sm" })}>Back</Link>} />
       {teams.map((t, i) => {
         const p = t.participation.length === 1 ? t.participation[0] : null;
         return (

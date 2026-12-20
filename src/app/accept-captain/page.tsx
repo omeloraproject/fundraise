@@ -30,7 +30,7 @@ export default async function Accept({ searchParams }: { searchParams: Promise<{
       </AuthCard>
     );
   }
-  if (invite.joined) return <AuthCard title="You're already in"><Link href="/portal" className={buttonClasses({ size: 'lg', className: 'w-full' })}>Go to your club&apos;s home</Link></AuthCard>;
+  if (invite.joined) return <AuthCard title="You're already in"><Link href="/dashboard" className={buttonClasses({ size: 'lg', className: 'w-full' })}>Go to your club&apos;s home</Link></AuthCard>;
 
   return (
     <AuthCard title={title}>

@@ -32,11 +32,12 @@ const normalize = (s: string) =>
 export async function submitRecruitment(
   form: FormData,
   verifiedEmail: string,
-  clubCode = ""
+  clubCode = "",
+  campaignId = projectId()
 ): Promise<boolean> {
   // The link decides the club. What the form says doesn't matter then.
   const invited = clubCode ? await clubFromLink(clubCode) : null;
-  if (clubCode && invited?.projectId !== projectId()) {
+  if (clubCode && invited?.projectId !== campaignId) {
     throw new Error('This sign-up link is not valid');
   }
 
@@ -67,7 +68,7 @@ export async function submitRecruitment(
     throw new Error('Invalid fundraiser method');
   }
 
-  const project = await getRecord<Fields>('Projects', projectId());
+  const project = await getRecord<Fields>('Projects', campaignId);
 
   if (!project || project.fields['Registration Open'] !== true) {
     throw new Error('Project registration is closed');

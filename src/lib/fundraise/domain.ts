@@ -1,5 +1,5 @@
 /** Pure rules shared by importers, the portal and reconciliation jobs. Money is integer minor units. */
-export const phase2 = { key: 'computer-lab-2027', start: '2027-01-01', deadline: '2027-02-28', clubTarget: 100, goalCents: 2_000_000, currency: 'USD' } as const;
+export const phase2 = { key: 'computer-lab-2027', start: '2026-12-15', deadline: '2027-02-28', clubTarget: 100, goalCents: 2_000_000, currency: 'USD' } as const;
 export const methods = ['donation', 'ticketed-event', 'product-sale', 'offline', 'hybrid'] as const;
 export type Method = typeof methods[number];
 export type Evidence = { url: string; observedOn: string; occurredOn?: string; claim: string };

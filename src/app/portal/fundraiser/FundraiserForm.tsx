@@ -5,7 +5,7 @@ import { Button, Input, Select, Textarea } from "@omelora/sunrise";
 import { METHOD_LABELS } from "@/lib/fundraise/methods";
 import { saveFundraiser } from "./actions";
 
-export function FundraiserForm({ id, editable, idea, method, goal, date, min, max }: {
+export function FundraiserForm({ id, editable, idea, method, goal, date, min, max, onCancel, onSaved, onSaving, onSaveFailed, compact = false }: {
   id: string;
   editable: boolean;
   idea: string;
@@ -15,6 +15,11 @@ export function FundraiserForm({ id, editable, idea, method, goal, date, min, ma
   /** The project's first and last day. */
   min: string;
   max: string;
+  compact?: boolean;
+  onCancel?: () => void;
+  onSaved?: () => void;
+  onSaving?: (form: FormData) => void;
+  onSaveFailed?: (message: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -24,12 +29,25 @@ export function FundraiserForm({ id, editable, idea, method, goal, date, min, ma
     const form = new FormData(e.currentTarget);
     setBusy(true);
     setResult(null);
-    setResult(await saveFundraiser(form).catch(() => ({ ok: false, message: "Couldn't save that. Check your connection and try again." })));
+    onSaving?.(form);
+
+    const answer = await saveFundraiser(form).catch(() => ({
+      ok: false,
+      message: "Couldn't save that. Check your connection and try again."
+    }));
+
+    setResult(answer);
+
+    if (answer.ok) {
+      onSaved?.();
+    } else {
+      onSaveFailed?.(answer.message);
+    }
     setBusy(false);
   }
 
   return (
-    <form onSubmit={submit} onChange={() => setResult(null)} className="mt-6 border-t border-border pt-5">
+    <form onSubmit={submit} onChange={() => setResult(null)} className={compact ? "mt-2" : "mt-6 border-t border-border pt-5"}>
       <input type="hidden" name="id" value={id} />
       <fieldset disabled={!editable || busy} className="flex flex-col gap-5">
         <Textarea label="Fundraiser idea" name="idea" required maxLength={2000} defaultValue={idea} />
@@ -41,7 +59,15 @@ export function FundraiserForm({ id, editable, idea, method, goal, date, min, ma
           <Input label="Event date" hint={min && max ? dateRange(min, max) : undefined} name="date" type="date" min={min || undefined} max={max || undefined} defaultValue={date} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit">{busy ? "Saving…" : "Save changes"}</Button>
+          <Button type="submit" size={compact ? "sm" : "md"}>
+            {busy ? "Saving…" : "Save changes"}
+          </Button>
+          {onCancel && (
+            <Button type="button" variant="outline" size="sm"
+              disabled={busy} onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
           <p role="status" className={"text-sm font-medium " + (result?.ok === false ? "text-destructive" : "text-green-700")}>{result?.message}</p>
         </div>
       </fieldset>

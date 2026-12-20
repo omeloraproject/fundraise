@@ -1,6 +1,6 @@
 "use client";
+import { FundraiseAuthCard } from "@/components/signup/FundraiseAuthCard";
 import { useEffect, useState } from "react";
-import { AuthCard } from "@omelora/sunrise";
 import { CodeForm } from "@/components/CodeForm";
 
 /**
@@ -16,8 +16,8 @@ export default function CodePage() {
     setDetails({ email: q.get("email") ?? "", code: (q.get("code") ?? "").replace(/\D/g, "").slice(0, 6), next: q.get("next") ?? "" });
   }, []);
   return (
-    <AuthCard title="Enter your code">
+    <FundraiseAuthCard title="Enter your code">
       {details ? <CodeForm {...details} /> : null}
-    </AuthCard>
+    </FundraiseAuthCard>
   );
 }

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { signIn } from "next-auth/react";
-import { AuthCard, Button, Input } from "@omelora/sunrise";
+import { Button, Input } from "@omelora/sunrise";
+import { FundraiseAuthCard } from "@/components/signup/FundraiseAuthCard";
 import { CodeForm } from "@/components/CodeForm";
 
 /** Sign in with a code we email. */
@@ -46,7 +47,7 @@ export function SignInCard({ title, callbackUrl, footer, hint, initialError = nu
   }
 
   return (
-    <AuthCard title={status === "sent" ? "Enter your code" : title} footer={footer}>
+    <FundraiseAuthCard title={status === "sent" ? "Enter your code" : title} footer={footer}>
       {status === "sent" ? (
         <div className="flex flex-col gap-3">
           <CodeForm email={email.trim()} next={callbackUrl} />
@@ -75,6 +76,6 @@ export function SignInCard({ title, callbackUrl, footer, hint, initialError = nu
           </Button>
         </form>
       )}
-    </AuthCard>
+    </FundraiseAuthCard>
   );
 }

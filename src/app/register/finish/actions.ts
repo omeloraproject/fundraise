@@ -1,39 +1,59 @@
 "use server";
 import { auth } from "@/auth";
-import { getRecord, updateRecord } from "@/lib/airtable";
-import { accessibleTeams } from "@/lib/fundraise/access";
 import { clubFromLink } from "@/lib/fundraise/club-invite";
+import { getRecord, updateRecord } from "@/lib/airtable";
 import { NO_IDEA } from "@/lib/fundraise/idea";
 import { str } from "@/lib/fundraise/project-data";
 import { signUpProject } from "@/lib/fundraise/signup-data";
 import { submitRecruitment } from "@/lib/fundraise/recruitment-service";
-import { openSignUp } from "@/lib/fundraise/sign-up-token";
+import { resolveRegistration } from "@/lib/fundraise/resolve-registration";
+import { completePendingRegistration } from "@/lib/fundraise/pending-registration";
 
 /** Add the club from an emailed link. Returns where to go next, or nothing if it didn't save. Safe to run twice. */
 export async function finishSignUp(token: string): Promise<string> {
-  const signUp = openSignUp(token);
+  const pending = await resolveRegistration(token);
+  const signUp = pending?.answers;
   const email = (await auth())?.user?.email?.trim().toLowerCase();
   if (!signUp || !email || email !== signUp.email) return "";
+
+  if (
+    pending?.completedAt &&
+    (pending.destination === "/register/welcome" ||
+     pending.destination === "/register/thanks")
+  ) {
+    return pending.destination + "?project=" +
+      encodeURIComponent(signUp.projectId);
+  }
+
   try {
-    const teamId = signUp.code ? (await clubFromLink(signUp.code))?.teamId : signUp.teamId;
-    if (teamId && (await accessibleTeams(email)).includes(teamId)) return "/portal";
 
     const form = new FormData();
     form.set("name", signUp.name);
     form.set("teamId", signUp.teamId ?? "new");
     form.set("clubName", signUp.clubName ?? "");
     form.set("clubLocation", signUp.clubLocation ?? "");
-    // They plan the rest with us, and can change it in their portal.
-    form.set("idea", NO_IDEA);
-    form.set("goal", String((await signUpProject()).share));
-    form.set("method", "hybrid");
-    const approved = await submitRecruitment(form, email, signUp.code ?? "");
-    if (signUp.instagram) {
-      // A brand new club has no ID until it's in. Skip it if this person runs more than one.
-      const mine = teamId ? [teamId] : approved ? await accessibleTeams(email) : [];
-      if (mine.length === 1) await saveInstagram(mine[0], signUp.instagram);
+    // Preserve submitted fundraiser answers, with defaults for legacy links.
+    form.set("idea", signUp.idea ?? NO_IDEA);
+    form.set("goal", signUp.goal || String((await signUpProject(signUp.projectId)).share));
+    form.set("method", signUp.method ?? "hybrid");
+    form.set("eventDate", signUp.eventDate ?? "");
+    const approved = await submitRecruitment(form, email, signUp.code ?? "", signUp.projectId);
+    if (approved && signUp.instagram && signUp.code) {
+      const invited = await clubFromLink(signUp.code);
+      if (invited && invited.projectId === signUp.projectId) {
+        await saveInstagram(invited.teamId, signUp.instagram);
+      }
     }
-    return approved ? "/register/welcome" : "/register/thanks";
+    const destination = approved
+      ? "/register/welcome"
+      : "/register/thanks";
+
+    if (/^[A-Za-z0-9_-]{43}$/.test(token)) {
+      await completePendingRegistration(token, destination);
+    }
+
+    return destination + "?project=" +
+      encodeURIComponent(signUp.projectId);
   } catch (error) {
     console.error("Couldn't finish a sign-up", error);
     return "";
