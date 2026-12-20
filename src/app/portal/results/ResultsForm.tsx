@@ -117,7 +117,7 @@ export function ResultsForm({ id, saved, photosSent, locked, save, addPhoto, byL
         <div>
           <p className="text-sm font-medium text-foreground">Photos (optional)</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {photosSent ? `You've sent ${photosSent}. ` : ""}Only our team sees these. Please ask the people in them first.
+            {photosSent ? `You've sent ${photosSent}. ` : ""}We&apos;d love to share these on Instagram!
           </p>
           {photos.length ? (
             <ul className="mt-3 grid grid-cols-3 gap-3">
