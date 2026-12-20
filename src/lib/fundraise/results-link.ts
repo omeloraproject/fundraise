@@ -46,6 +46,8 @@ export async function clubFromResultsLink(code: unknown, { fresh = false } = {})
     results,
     fundraiserId: row?.id ?? "",
     paymentUrl,
+    holidayPaymentUrl: ["reclFURktqDPhrNWS", "recGRBioMdGNrpK2E"].includes(project)
+      ? "https://givebutter.com/kfk2025" : "",
     submitted,
     cancelled,
     /** Settled once we have their money or the fundraiser was cancelled. */

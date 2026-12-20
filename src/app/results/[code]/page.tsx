@@ -14,7 +14,7 @@ import { photoCount } from "@/lib/fundraise/save-results";
 import { addPhoto, saveResults } from "./actions";
 
 export const metadata: Metadata = {
-  title: "How did it go?",
+  title: "Fundraiser results",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
@@ -36,8 +36,8 @@ export default async function ResultsLinkPage({
         <SectionCard>
           <div className="space-y-6">
             <header>
-              <PageTitle>
-                Hi, {club.name}! How did it go?
+              <PageTitle align="center">
+                Hi, {club.name}!
               </PageTitle>
 
               <PageDescription>
@@ -57,7 +57,7 @@ export default async function ResultsLinkPage({
               </Link>
             ) : null}
 
-            <ResultsForm
+            <ResultsForm paymentUrl={club.holidayPaymentUrl}
               byLink
               id={code}
               saved={club.results}

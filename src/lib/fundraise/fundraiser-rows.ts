@@ -35,6 +35,7 @@ export function resultsFor(participation: Row, fundraisers: Row[]) {
     people: num(row.fields["People Who Came"]),
     change: str(row.fields["What They'd Change"]),
     sentOn: str(row.fields["Results Sent"]),
+    paymentReported: row.fields["Payment Reported"] === true,
   };
 }
 export type Results = NonNullable<ReturnType<typeof resultsFor>>;

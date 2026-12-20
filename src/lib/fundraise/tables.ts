@@ -41,7 +41,7 @@ export const read = {
   fundraisers: () => cachedRecords("Team Fundraisers", { fields: [
     "Name", "Linked Team", "Linked Project", "Teams History", "Fundraising Goal", "Fundraiser Idea", "Fundraiser Type",
     "Preferred Date", "Fundraiser Date", "Slug", "Givebutter Code", "Givebutter Campaign ID",
-    "Money Collected", "Money Spent", "People Who Came", "What They'd Change", "Results Sent",
+    "Money Collected", "Money Spent", "People Who Came", "What They'd Change", "Results Sent", "Payment Reported",
   ] }),
   donations: () => cachedRecords("Donations", { fields: [
     "Value", "Status", "Donor Name", "Donation Date", "Refunded At", "Linked Project", "Linked Team Project",

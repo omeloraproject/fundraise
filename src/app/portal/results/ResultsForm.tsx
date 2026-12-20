@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, X } from "lucide-react";
-import { Button, Input, Notice, Textarea } from "@omelora/sunrise";
+import { Button, Input, Notice, Textarea, textLink } from "@omelora/sunrise";
 import { formatUsd, parseDollars } from "@/lib/format";
 import type { Results } from "@/lib/fundraise/fundraiser-rows";
 import type { Answer, ResultsInput } from "@/lib/fundraise/save-results";
@@ -23,7 +23,7 @@ async function shrink(file: File): Promise<Blob> {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("No image")), "image/jpeg", 0.8));
 }
 
-export function ResultsForm({ id, saved, photosSent, locked, save, addPhoto, byLink = false }: {
+export function ResultsForm({ id, saved, photosSent, locked, save, addPhoto, byLink = false, paymentUrl = "" }: {
   /** The club's Teams History ID, or the code from its link. */
   id: string;
   saved: Results | null;
@@ -34,10 +34,12 @@ export function ResultsForm({ id, saved, photosSent, locked, save, addPhoto, byL
   addPhoto: (form: FormData) => Promise<Answer>;
   /** Legacy clubs go to their own no-login thank-you page. */
   byLink?: boolean;
+  paymentUrl?: string;
 }) {
   const router = useRouter();
   const [collected, setCollected] = useState(saved ? String(saved.collected) : "");
   const [spent, setSpent] = useState(saved ? String(saved.spent) : "");
+  const [paymentReported, setPaymentReported] = useState(saved?.paymentReported ?? false);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -73,7 +75,7 @@ export function ResultsForm({ id, saved, photosSent, locked, save, addPhoto, byL
     setError("");
     setBusy("Saving…");
     try {
-      const result = await save({ id, collected: text("collected"), spent: text("spent"), people: text("people"), change: text("change") });
+      const result = await save({ id, collected: text("collected"), spent: text("spent"), people: text("people"), change: text("change"), ...(paymentUrl ? { paymentReported } : {}) });
       if (!result.ok) return setError(result.message);
 
       // One at a time. A photo leaves the list once it's sent, so trying again never sends it twice.
@@ -136,6 +138,40 @@ export function ResultsForm({ id, saved, photosSent, locked, save, addPhoto, byL
             </label>
           ) : null}
         </div>
+
+        {paymentUrl && !locked ? (
+          <div className="space-y-3 rounded-lg border border-border p-4">
+            <p className="text-sm font-medium text-foreground">
+              Send your fundraiser proceeds
+            </p>
+            {!paymentReported ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                <a
+                  href={paymentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={textLink}
+                >
+                  Donate through Givebutter
+                </a>.
+                If possible, include your club name in the donation note, then return here.
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Thank you! We&apos;ll verify your payment separately.
+              </p>
+            )}
+            <label className="flex items-start gap-3 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={paymentReported}
+                onChange={e => setPaymentReported(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-primary"
+              />
+              We have sent our fundraiser proceeds.
+            </label>
+          </div>
+        ) : null}
 
         {error ? <p role="alert" ref={el => el?.scrollIntoView({ block: "center" })} className="text-sm text-destructive">{error}</p> : null}
         {locked ? null : <Button type="submit" size="lg">{busy || "Save"}</Button>}

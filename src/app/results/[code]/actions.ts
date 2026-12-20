@@ -5,12 +5,13 @@ import { storePhoto, storeResults, type Answer, type OpenClub, type ResultsInput
 
 /** The link is what lets someone answer, so the club is looked up fresh from it every time. */
 async function openClub(code: string): Promise<OpenClub | null> {
-  const club = await clubFromResultsLink(code);
+  const club = await clubFromResultsLink(code, { fresh: true });
   if (!club || club.locked) return null;
   return {
     participationId: club.participationId,
     fundraiserId: async () => club.fundraiserId || fundraiserIdFor(club.participationId),
     sentOn: club.results?.sentOn ?? "",
+    acceptPaymentReport: !!club.holidayPaymentUrl,
   };
 }
 

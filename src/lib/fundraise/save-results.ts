@@ -5,7 +5,7 @@ import { parseDollars } from "@/lib/format";
 import { today } from "./project-data";
 
 export type Answer = { ok: boolean; message: string };
-export type ResultsInput = { id: string; collected: string; spent: string; people: string; change: string };
+export type ResultsInput = { id: string; collected: string; spent: string; people: string; change: string; paymentReported?: boolean };
 /** A club whose answers can still change. Whoever calls these checks that first. */
 export type OpenClub = {
   participationId: string;
@@ -13,6 +13,7 @@ export type OpenClub = {
   fundraiserId: () => Promise<string>;
   /** The day it first answered, or empty. */
   sentOn: string;
+  acceptPaymentReport?: boolean;
 };
 export const CLOSED: Answer = { ok: false, message: "Your answers can't be changed anymore. Email us if something's off." };
 
@@ -34,6 +35,8 @@ export async function storeResults(input: ResultsInput, findClub: () => Promise<
       "People Who Came": people,
       "What They'd Change": input.change.trim(),
       "Results Sent": club.sentOn || today(),
+      ...(club.acceptPaymentReport && typeof input.paymentReported === "boolean"
+        ? { "Payment Reported": input.paymentReported } : {}),
     });
     // Admins see this as what the club says it raised.
     await updateRecord("Teams History", club.participationId, { "Reported Cents": Math.max(0, Math.round((collected - spent) * 100)) });

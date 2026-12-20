@@ -24,7 +24,13 @@ export default async function ResultsThanksPage({ params }: { params: Promise<{ 
   const formPath = resultsPath(club.participationId);
   if (!club.results) redirect(formPath);
   const { collected, spent, net } = club.results;
-  const state = remittanceState({ net, submitted: club.submitted, cancelled: club.cancelled, paymentUrl: club.paymentUrl });
+  const paymentUrl = club.holidayPaymentUrl || club.paymentUrl;
+  const state = remittanceState({
+    net,
+    submitted: club.submitted,
+    cancelled: club.cancelled,
+    paymentUrl
+  });
 
   return (
     <Finished title="Thank you for fundraising!" text={`We saved ${club.name}'s fundraiser results. Thank you for supporting ${club.project || "Omelora"}!`}>
@@ -39,11 +45,15 @@ export default async function ResultsThanksPage({ params }: { params: Promise<{ 
           <dt className="font-medium">Net proceeds</dt><dd className="text-xl font-semibold tabular-nums">{money(net)}</dd>
         </div>
       </dl>
-      {state === "ready" ? (
+      {!club.locked && club.holidayPaymentUrl && club.results.paymentReported ? (
+        <p className="text-center text-sm text-muted-foreground">
+          You reported sending your proceeds. We&apos;ll verify your payment. Thank you!
+        </p>
+      ) : state === "ready" ? (
         <>
-          <p className="text-sm leading-relaxed text-muted-foreground">Send your proceeds through your club&apos;s Givebutter form, or share the link with your advisor or treasurer. If you&apos;ve already sent them, please don&apos;t pay again.</p>
-          <a href={club.paymentUrl} rel="noreferrer" className={buttonClasses({ size: "lg", className: "w-full" })}>Send funds</a>
-          <CopyLink url={club.paymentUrl} label="Payment link" />
+          <p className="text-sm leading-relaxed text-muted-foreground">Send your proceeds through Givebutter. If you&apos;ve already sent them, please don&apos;t pay again. Return to your results to confirm payment.</p>
+          <a href={paymentUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses({ size: "lg", className: "w-full" })}>Send funds</a>
+          <CopyLink url={paymentUrl} label="Payment link" />
         </>
       ) : state === "unavailable" ? (
         <p className="text-sm leading-relaxed text-muted-foreground">Your results are saved. We haven&apos;t set up your club&apos;s payment link yet. Email <a href={"mailto:" + SUPPORT_EMAIL} className={textLink}>{SUPPORT_EMAIL}</a> for help sending your proceeds.</p>
@@ -55,7 +65,7 @@ export default async function ResultsThanksPage({ params }: { params: Promise<{ 
         <p className="text-center text-sm text-muted-foreground">There are no additional proceeds to send.</p>
       )}
       {!club.locked ? (
-        <Link href={formPath} prefetch={false} className={buttonClasses({ size: "lg", variant: "outline", className: "w-full" })}>Edit results</Link>
+        <Link href={formPath} prefetch={false} className={buttonClasses({ size: "lg", variant: "outline", className: "w-full" })}>{club.holidayPaymentUrl && !club.results.paymentReported && net > 0 ? "Edit results / confirm payment" : "Edit results"}</Link>
       ) : null}
     </Finished>
   );
