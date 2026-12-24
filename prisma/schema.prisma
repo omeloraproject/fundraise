@@ -84,3 +84,153 @@ model FundraisePendingRegistration {
 
   @@index([expiresAt])
 }
+
+// ── Club fundraisers ── Bridge owns these tables and their migrations. Fundraise reads them and records payments.
+// Copy any change from bridge/prisma/schema.prisma. Never run migrations for them from here.
+
+model ClubProfile {
+  teamId           String    @id
+  schoolType       String    @default("college")
+  phones           String? // allowed | limited | not-allowed
+  schoolPermission String? // yes | asking
+  audienceSize     String? // small | medium | large
+  advisorName      String?
+  advisorEmail     String?
+  /// The advisor's own answer, given after signing in: yes | no. High school clubs need a yes to go live.
+  advisorDecision  String?
+  /// High schools: does the advisor approve each fundraiser too? yes | no, as the club told us, or "advisor" when the advisor asked for it.
+  advisorApproval  String?
+  advisorDecidedAt DateTime?
+  advisorDecidedBy String?
+  restrictions     String?
+  availability     String?
+  policyVersion    String?
+  policyAcceptedAt DateTime?
+  policyAcceptedBy String?
+  activatedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model ClubFundraiser {
+  id              String    @id @default(cuid())
+  teamId          String
+  teamName        String
+  projectId       String
+  projectName     String
+  participationId String?
+  ideaKey         String
+  kind            String // ticketed | product | donation
+  status          String    @default("draft") // see lib/clubs/domain.ts
+  title           String
+  description     String    @default("")
+  slug            String?   @unique
+  eventDate       String? // YYYY-MM-DD
+  startTime       String? // HH:MM
+  endTime         String?
+  location        String?
+  pickup          String?
+  orderDeadline   String?
+  contactName     String?
+  contactEmail    String?
+  cancellation    String?
+  goalCents       Int       @default(0)
+  accent          String    @default("blue")
+  reviewNote      String?
+  givebutterId    String?   @unique
+  givebutterCode  String?
+  airtableId      String?
+  publishError    String?
+  publishingAt    DateTime? // someone is publishing it right now
+  createdBy       String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  submittedAt     DateTime?
+  approvedAt      DateTime?
+  approvedBy      String?
+  publishedAt     DateTime?
+  /// A high school club's advisor approves each fundraiser. Any edit clears it.
+  advisorOkAt     DateTime?
+  advisorOkBy     String?
+  pausedAt        DateTime? // the advisor said stop: the page shows, but nobody can pay
+  endedAt         DateTime?
+
+  items    ClubFundraiserItem[]
+  cover    ClubFundraiserCover?
+  payments ClubPayment[]
+
+  @@index([teamId])
+  @@index([status])
+}
+
+model ClubFundraiserItem {
+  id               String  @id @default(cuid())
+  fundraiserId     String
+  name             String
+  description      String?
+  priceCents       Int
+  quantity         Int?
+  sort             Int     @default(0)
+  givebutterItemId String?
+
+  fundraiser ClubFundraiser  @relation(fields: [fundraiserId], references: [id], onDelete: Cascade)
+  lines      ClubOrderLine[]
+
+  @@index([fundraiserId])
+}
+
+model ClubFundraiserCover {
+  fundraiserId String   @id
+  type         String
+  data         Bytes
+  updatedAt    DateTime @updatedAt
+
+  fundraiser ClubFundraiser @relation(fields: [fundraiserId], references: [id], onDelete: Cascade)
+}
+
+model ClubPayment {
+  id            String    @id
+  fundraiserId  String
+  buyerName     String
+  buyerEmail    String?
+  grossCents    Int
+  feeCents      Int       @default(0)
+  refundedCents Int       @default(0)
+  method        String?
+  paidAt        DateTime
+  payoutId      String?
+  settledAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  fundraiser ClubFundraiser  @relation(fields: [fundraiserId], references: [id], onDelete: Restrict)
+  lines      ClubOrderLine[]
+  refunds    ClubRefund[]
+
+  @@index([fundraiserId])
+}
+
+model ClubRefund {
+  id          String   @id // Givebutter's refund ID
+  paymentId   String
+  amountCents Int
+  createdAt   DateTime @default(now())
+
+  payment ClubPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+}
+
+model ClubOrderLine {
+  id          String    @id @default(cuid())
+  paymentId   String
+  itemId      String?
+  name        String
+  quantity    Int
+  totalCents  Int
+  fulfilledAt DateTime?
+  fulfilledBy String?
+
+  payment ClubPayment         @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  item    ClubFundraiserItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([paymentId])
+  @@index([itemId])
+}
