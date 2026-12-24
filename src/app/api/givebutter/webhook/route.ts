@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createDonation, createRecord, fetchAllDonations, listAllRecords, updateDonation } from "@/lib/airtable";
+import { recordClubPayment, recordClubRefund } from "@/lib/club-payments";
 import { pickPendingMatch, type ConfirmedTransaction } from "@/lib/donationMatching";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +65,13 @@ export async function POST(request: Request) {
       // Live webhooks send dollars (a $1 gift arrives as 1), though the docs say cents.
       const amount = num(data.amount);
       if (!id || amount === null) return NextResponse.json({ error: "Missing transaction id or amount" }, { status: 400 });
+
+      // Fundraisers made in Bridge also get the order and the fee. Before the check below, so a retry
+      // after a half-finished delivery still fills in whichever part is missing.
+      if (process.env.CLUBS_ENABLED === "1" && !(await tx.clubPayment.findUnique({ where: { id } }))) {
+        const paid = await getTransaction(id);
+        if (paid && !FAILED.includes(String(paid.status ?? "").toLowerCase())) await recordClubPayment(tx, { id, form: formId(paid) || formId(data), dollars: amount, paid, data });
+      }
 
       // Givebutter retries deliveries; a transaction is recorded once.
       if (donations.some((d) => d.transactionId === id)) return NextResponse.json({ ok: true, duplicate: true });
@@ -148,6 +156,7 @@ export async function POST(request: Request) {
     if (event === "refund.created") {
       const transaction = (data.transaction ?? {}) as Record<string, unknown>;
       const id = str(data.transaction_id) ?? str(transaction.id);
+      if (id && process.env.CLUBS_ENABLED === "1") await recordClubRefund(tx, id, { refundId: str(data.id), dollars: num(data.amount), full: String(data.type ?? "").toLowerCase() === "full" });
       const saved = id ? donations.filter((d) => d.transactionId === id) : [];
       if (id && !saved.length) {
         // If the gift was to a club, its own event just hasn't arrived. Givebutter will try again.
