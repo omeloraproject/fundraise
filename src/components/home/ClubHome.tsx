@@ -130,7 +130,7 @@ export default async function ClubHome({
             Your club has not registered for this project yet.
           </p>
           <Link href="/register"
-            className="mt-4 inline-block text-primary underline">
+            className="mt-4 inline-block text-link underline">
             Explore fundraising projects
           </Link>
         </SectionCard>
@@ -171,7 +171,7 @@ export default async function ClubHome({
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-link text-primary-foreground">
                     <HandHeart className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
