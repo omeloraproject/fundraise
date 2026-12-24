@@ -1,39 +1,22 @@
 import Link from "next/link";
-import { textLink } from "@omelora/sunrise";
-import { LOGO_URL } from "@/lib/format";
+import { buttonClasses, Logo } from "@omelora/sunrise";
 
-/** The top of every page that anyone can open. */
-export function SiteHeader({ signIn = false, fundraise = false, registration = false }: {
+/** The top of every page that anyone can open. The same logo and height as the main site and Bridge. */
+export function SiteHeader({ signIn = false, registration = false }: {
   /** Show a sign-in link on the right. */
   signIn?: boolean;
   fundraise?: boolean;
   registration?: boolean;
 }) {
   return (
-    <header className="border-b border-border bg-background">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <a href={fundraise ? "/" : "https://omelora.org"} className="flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={LOGO_URL} alt="" className="h-9 w-9 rounded-lg object-cover" />
-          <span className="text-base font-semibold text-foreground">{registration ? (
-            <span className="flex items-center gap-3">
-              <span>Omelora</span>
-              <span aria-hidden="true" className="text-muted-foreground">|</span>
-              <span className="font-medium">Fundraise</span>
-            </span>
-          ) : fundraise ? "Fundraise" : "Omelora"}</span>
-        </a>
-        {signIn ? (
-          <div className="flex items-center gap-1.5 text-sm">
-            {registration && (
-              <span className="hidden text-muted-foreground sm:inline">
-                Already registered?
-              </span>
-            )}
-            <Link href="/signin" className={textLink}>Sign in</Link>
-          </div>
-        ) : null}
-      </div>
+    <header className="sr-content-container flex h-[76px] items-center justify-between gap-4">
+      <Logo />
+      {signIn ? (
+        <div className="flex items-center gap-2 text-base">
+          {registration ? <span className="hidden text-muted-foreground sm:inline">Already registered?</span> : null}
+          <Link href="/signin" className={buttonClasses({ variant: "ghost" })}>Sign in</Link>
+        </div>
+      ) : null}
     </header>
   );
 }
