@@ -250,7 +250,7 @@ export default async function ClubHome({
                   bookingUrl={httpsUrl(project?.fields["Booking URL"])}
                   groupChatUrl={
                     httpsUrl(project?.fields["Group Chat URL"]) ||
-                    GROUP_CHAT_URL
+                    httpsUrl(GROUP_CHAT_URL)
                   }
                   officeHoursUrl={OFFICE_HOURS_URL}
                   resourcesUrl={httpsUrl(project?.fields["Resources URL"]) || undefined}
