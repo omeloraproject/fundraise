@@ -1,6 +1,6 @@
 import "server-only";
 
-const API_URL = "https://api.givebutter.com/v1";
+const API_URL = process.env.GIVEBUTTER_API_URL || "https://api.givebutter.com/v1";
 
 async function call(path: string, init?: { method: string; body: unknown }) {
   const key = process.env.GIVEBUTTER_API_KEY;
