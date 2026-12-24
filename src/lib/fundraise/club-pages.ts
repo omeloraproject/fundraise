@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { createRecord, getRecord, listAllRecords, slugifySegment, updateRecord } from "@/lib/airtable";
 import { createForm } from "@/lib/givebutter-api";
+import { stoppedByAdvisor } from "@/lib/club-fundraiser";
 import { prisma } from "@/lib/prisma";
 import { teamNames, verifiedGifts } from "./admin-data";
 import { rowsFor } from "./fundraiser-rows";
@@ -135,6 +136,7 @@ export async function getClubPage(slug: string) {
 
   return {
     slug: str(row.fields.Slug) || row.id,
+    paused: await stoppedByAdvisor(teamId),
     code: str(row.fields["Givebutter Code"]),
     cancelled: !!participation.fields.Cancelled,
     name,

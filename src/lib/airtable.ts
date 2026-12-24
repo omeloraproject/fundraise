@@ -17,7 +17,7 @@ import { slugifySegment } from "./format";
 
 export { slugifySegment };
 
-const AIRTABLE_API_URL = "https://api.airtable.com/v0";
+const AIRTABLE_API_URL = process.env.AIRTABLE_API_URL || "https://api.airtable.com/v0";
 const AIRTABLE_UPLOAD_URL = "https://content.airtable.com/v0";
 
 // Airtable allows 5 requests a second, then blocks the base for 30 seconds.

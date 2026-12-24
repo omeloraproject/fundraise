@@ -1,5 +1,18 @@
 import type { NextConfig } from "next";
 
+const BRIDGE = process.env.BRIDGE_URL || "https://bridge.omelora.org";
+/**
+ * Set CLUBS_MOVED=1 once Bridge takes registrations. Old sign-up and invite links then open there.
+ * The portal, results and admin stay here so Phase 1 clubs can finish.
+ */
+const moved = process.env.CLUBS_MOVED === "1" ? [
+  { source: "/join/:code([a-zA-Z0-9]{14})", destination: `${BRIDGE}/join?invite=:code`, permanent: false },
+  { source: "/signup", destination: `${BRIDGE}/join`, permanent: false },
+  { source: "/teams/register", destination: `${BRIDGE}/join`, permanent: false },
+  { source: "/register", destination: `${BRIDGE}/join`, permanent: false },
+  { source: "/register/:project((?!finish|thanks|welcome).*)", destination: `${BRIDGE}/join/:project`, permanent: false },
+] : [];
+
 const nextConfig: NextConfig = {
   // Standard protections: only Omelora pages can show this one in a frame, and other sites don't learn which page someone came from.
   async headers() {
@@ -16,7 +29,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@omelora/sunrise"],
   // Project pages are on omelora.org now.
   async redirects() {
-    return [{ source: "/projects/:path*", destination: "https://www.omelora.org/projects/:path*", permanent: true }];
+    return [{ source: "/projects/:path*", destination: "https://www.omelora.org/projects/:path*", permanent: true }, ...moved];
   },
   assetPrefix: "/projects-static",
   // Pages already opened stay ready for a moment, so going back to one is instant.

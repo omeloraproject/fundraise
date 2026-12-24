@@ -315,7 +315,7 @@ export function FundraiserTimeline({
                 (step.done
                   ? "border-green-600 bg-green-600 text-white"
                   : active
-                    ? "border-primary bg-background text-primary"
+                    ? "border-primary bg-background text-link"
                     : "border-border bg-background text-muted-foreground")
               }>
                 <Icon className="h-4 w-4" aria-hidden />

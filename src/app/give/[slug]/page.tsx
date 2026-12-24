@@ -1,105 +1,63 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays } from "lucide-react";
-import { ProgressBar, SectionCard, SectionTitle, textLink } from "@omelora/sunrise";
+import type { ReactNode } from "react";
+import { describeFundraiser, FundraiserButton, FundraiserPage, type FundraiserPageProps } from "@omelora/sunrise";
+import { BRAND } from "@omelora/sunrise/brand";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { GiveForm } from "@/components/give/GiveForm";
 import { ShareButton } from "@/components/give/ShareButton";
-import { ReadMore } from "@/components/projects/ReadMore";
-import { avatarColor } from "@/lib/avatar";
-import { donorInitials, formatRelativeTime } from "@/lib/format";
+import { getClubFundraiser } from "@/lib/club-fundraiser";
 import { clubPageUrl } from "@/lib/fundraise/club-links";
 import { getClubPage } from "@/lib/fundraise/club-pages";
 import { longDate, money } from "@/lib/fundraise/project-data";
 
 type Props = { params: Promise<{ slug: string }> };
+const checkoutUrl = (code: string) => `${(process.env.GIVEBUTTER_CHECKOUT_URL || "https://givebutter.com").replace(/\/$/, "")}/${encodeURIComponent(code)}`;
+const projectUrl = (key: string) => `${process.env.SITE_URL || BRAND.siteUrl}/projects/${encodeURIComponent(key)}`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const club = await getClubPage((await params).slug);
-  if (!club) return { title: "Omelora Fundraise" };
-  const url = clubPageUrl(club.slug);
-  return {
-    title: `${club.name} | Omelora`,
-    description: club.project.summary,
-    openGraph: {
-      title: `${club.name} is fundraising for ${club.project.name}`,
-      description: club.project.summary,
-      url,
-      images: [new URL(`/api/project-photo/${club.project.id}`, url)],
-    },
-  };
+  const { slug } = await params;
+  const f = await getClubFundraiser(slug), club = f ? null : await getClubPage(slug);
+  if (!f && !club) return { title: BRAND.name };
+  const url = clubPageUrl(slug), title = f ? `${f.title} by ${f.teamName}` : club!.name;
+  const description = f ? f.description.slice(0, 200) : club!.project.summary;
+  const image = f?.cover ? `/give/${slug}/cover` : `/api/project-photo/${f?.project.id ?? club!.project.id}`;
+  return { title: `${title} | ${BRAND.name}`, description, openGraph: { title, description, url, images: [new URL(image, url)] }, twitter: { card: "summary_large_image" } };
 }
 
-export default async function ClubPage({ params }: Props) {
-  const club = await getClubPage((await params).slug);
+export default async function GivePage({ params }: Props) {
+  const { slug } = await params;
+  const f = await getClubFundraiser(slug);
+  if (f) {
+    const cover = { src: f.cover ? `/give/${slug}/cover?v=${f.cover.updatedAt.getTime()}` : `/api/project-photo/${f.project.id}`, alt: f.cover ? `${f.teamName}'s photo` : "" };
+    return <Shell {...describeFundraiser({ ...f, contactEmail: BRAND.email })} cover={cover} project={{ name: f.project.name, summary: f.project.summary, href: projectUrl(f.project.slug || f.project.id) }} action={
+      f.state === "cancelled" ? <Closed title="This fundraiser was cancelled." text={f.collectedCents ? "Everyone who paid will get a refund." : "Nobody was charged."} />
+      : f.state === "paused" ? <Paused text={f.collectedCents ? "You can't pay right now. If you already paid and this gets cancelled, we'll refund you." : "You can't pay right now."} />
+      : f.state === "over" ? <Closed title={f.kind === "product" ? "Orders are closed." : "This fundraiser is over."} text="Thank you to everyone who helped." />
+      : f.state === "sold-out" ? <Closed title="Sold out." text={f.contactEmail ? "Ask the club if more will open up." : "Thank you to everyone who helped."} />
+      : <div className="flex flex-col gap-3">{f.kind === "donation" ? <GiveForm code={f.givebutterCode!} /> : <><FundraiserButton href={checkoutUrl(f.givebutterCode!)}>{f.kind === "ticketed" ? "Get tickets" : "Order now"}</FundraiserButton><p className="text-center text-base text-muted-foreground">You&apos;ll pay on Givebutter, our secure checkout.</p></>}<ShareButton url={clubPageUrl(slug)} /></div>
+    } />;
+  }
+
+  // Phase 1 pages. Same addresses, forms and totals as before.
+  const club = await getClubPage(slug);
   if (!club) notFound();
+  const props: Omit<FundraiserPageProps, "action"> = {
+    title: club.name, club: "Club fundraiser", description: club.idea || `We're raising money for ${club.project.name}.`, cover: { src: `/api/project-photo/${club.project.id}`, alt: "" },
+    raised: money(club.raised), goal: club.goal ? money(club.goal) : "", percent: club.goal ? (club.raised / club.goal) * 100 : 0, supporters: club.gifts.length ? `${club.gifts.length} ${club.gifts.length === 1 ? "gift" : "gifts"}` : undefined,
+    facts: club.eventDate && !club.cancelled ? [{ label: "When", value: longDate(club.eventDate) }] : [], items: [], project: { name: club.project.name, summary: club.project.summary || club.project.name, href: projectUrl(club.project.id) },
+    footnotes: club.gifts.length ? [{ title: "Recent gifts", text: <ul className="sr-rows">{club.gifts.slice(0, 10).map((g) => <li key={g.id} className="sr-row"><span className="sr-row-main sr-row-title">{g.name}</span><span className="sr-row-side">{money(g.amount)}</span></li>)}</ul> }] : [],
+  };
+  return <Shell {...props} action={club.cancelled ? <Closed title="This fundraiser was cancelled." text="It isn't taking gifts anymore." /> : club.paused ? <Paused text="You can't pay right now." /> : <div className="flex flex-col gap-3">{club.code ? <GiveForm code={club.code} /> : <Closed title="Opening soon." text="Check back in a bit." />}<ShareButton url={clubPageUrl(club.slug)} /></div>} />;
+}
 
-  return (
-    <div className="min-h-screen bg-sunrise-50">
-      <SiteHeader />
-
-      <main className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-8">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{club.name}</h1>
-          <p className="mt-2 text-lg leading-relaxed text-muted-foreground">is fundraising for {club.project.name}</p>
-          <div className="mt-5 aspect-[16/10] overflow-hidden rounded-2xl bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/project-photo/${club.project.id}`} alt="" className="h-full w-full object-cover" />
-          </div>
-        </div>
-
-        <aside className="min-w-0 space-y-4 lg:row-span-2">
-          <SectionCard>
-            <p className="text-muted-foreground">
-              <span className="text-3xl font-semibold tabular-nums text-foreground">{money(club.raised)}</span>
-              {club.goal > 0 ? ` raised of ${money(club.goal)}` : " raised"}
-            </p>
-            {club.goal > 0 ? <div className="mt-3"><ProgressBar value={club.raised} max={club.goal} label={`${money(club.raised)} of ${money(club.goal)} raised`} /></div> : null}
-            <p className="mt-3 text-sm text-muted-foreground">
-              {club.cancelled && !club.gifts.length ? "No gifts yet" : club.gifts.length ? `${club.gifts.length} ${club.gifts.length === 1 ? "gift" : "gifts"} so far` : "Be the first to give."}
-            </p>
-            {club.cancelled ? null : <div className="mt-4"><ShareButton url={clubPageUrl(club.slug)} /></div>}
-          </SectionCard>
-          {club.cancelled ? (
-            <SectionCard><p className="text-sm leading-relaxed text-muted-foreground">This club&apos;s fundraiser was cancelled, so it isn&apos;t taking gifts. You can still <a className={textLink} href="https://omelora.org">learn about Omelora</a>.</p></SectionCard>
-          ) : club.code ? <GiveForm code={club.code} /> : (
-            <SectionCard><p className="text-sm leading-relaxed text-muted-foreground">Donations for this club open soon. Check back in a bit!</p></SectionCard>
-          )}
-        </aside>
-
-        <div className="min-w-0 space-y-6">
-          {club.idea ? (
-            <SectionCard>
-              <SectionTitle>What we&apos;re doing</SectionTitle>
-              <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-foreground">{club.idea}</p>
-              {club.eventDate && !club.cancelled ? <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4" aria-hidden />{longDate(club.eventDate)}</p> : null}
-            </SectionCard>
-          ) : null}
-          <SectionCard>
-            <SectionTitle>Where the money goes</SectionTitle>
-            <p className="mt-3 text-base leading-relaxed text-foreground">{club.project.summary || club.project.name}</p>
-            {club.project.story ? <div className="mt-3"><ReadMore text={club.project.story} /></div> : null}
-          </SectionCard>
-          {club.gifts.length ? (
-            <SectionCard>
-              <SectionTitle>Recent gifts</SectionTitle>
-              <ul className="mt-4 space-y-3">
-                {club.gifts.slice(0, 10).map(g => (
-                  <li key={g.id} className="flex items-center gap-3">
-                    <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white ${avatarColor(g.id)}`}>{donorInitials(g.name)}</span>
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{g.name} gave {money(g.amount)}</p>
-                      <p className="text-sm text-muted-foreground">{formatRelativeTime(g.date)}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </SectionCard>
-          ) : null}
-          <p className="text-center text-sm text-muted-foreground">Want to fundraise with your club too? <Link className={textLink} href="/signup">Sign up</Link></p>
-        </div>
-      </main>
-    </div>
-  );
+function Shell(props: FundraiserPageProps) {
+  return <div className="min-h-screen bg-background text-foreground"><SiteHeader /><main><FundraiserPage {...props} /></main><SiteFooter /></div>;
+}
+function Paused({ text }: { text: string }) {
+  return <Closed title="This fundraiser is paused." text={<>{text} Questions? Write to <a className="font-medium text-link underline underline-offset-4" href={`mailto:${BRAND.email}`}>{BRAND.email}</a>.</>} />;
+}
+function Closed({ title, text }: { title: string; text: ReactNode }) {
+  return <div className="rounded-2xl bg-muted p-5"><p className="text-lg font-semibold">{title}</p><p className="mt-1 text-base text-muted-foreground">{text}</p></div>;
 }

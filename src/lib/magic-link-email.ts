@@ -92,7 +92,7 @@ function codeBlock(code: string, label: string, href: string) {
                   </tr>
                   <tr>
                     <td align="center" style="font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #666666">
-                      Closed the page? <a href="${href}" target="_blank" style="color: #0a6fd1">${label}</a>
+                      Closed the page? <a href="${href}" target="_blank" style="color: #006ecf">${label}</a>
                     </td>
                   </tr>
                 </table>
