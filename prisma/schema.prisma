@@ -8,6 +8,8 @@
 
 generator client {
   provider = "prisma-client-js"
+  // GitHub builds on Debian, but Vercel runs on RHEL. Without its engine, every database call fails live.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
