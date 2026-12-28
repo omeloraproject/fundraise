@@ -7,15 +7,15 @@
 // https://authjs.dev/getting-started/adapters/prisma
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
   // GitHub builds on Debian, but Vercel runs on RHEL. Without its engine, every database call fails live.
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   // Pooled connection for queries; Neon fronts it with PgBouncer.
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
   // Migrations need a direct connection — PgBouncer in transaction mode
   // doesn't support the advisory locks and session state they rely on.
   directUrl = env("DATABASE_URL_UNPOOLED")
@@ -73,7 +73,6 @@ model FundraiseRegistrationLock {
   participationId String?
   updatedAt       DateTime @updatedAt
 }
-
 
 // Temporary registration answers awaiting email verification.
 model FundraisePendingRegistration {
@@ -157,9 +156,10 @@ model ClubFundraiser {
   pausedAt        DateTime? // the advisor said stop: the page shows, but nobody can pay
   endedAt         DateTime?
 
-  items    ClubFundraiserItem[]
-  cover    ClubFundraiserCover?
-  payments ClubPayment[]
+  items     ClubFundraiserItem[]
+  cover     ClubFundraiserCover?
+  payments  ClubPayment[]
+  checkouts ClubCheckout[]
 
   @@index([teamId])
   @@index([status])
@@ -188,6 +188,20 @@ model ClubFundraiserCover {
   updatedAt    DateTime @updatedAt
 
   fundraiser ClubFundraiser @relation(fields: [fundraiserId], references: [id], onDelete: Cascade)
+}
+
+/// Items set aside while someone is paying on Stripe, so two people can't buy the last one. Ignored once it expires.
+model ClubCheckout {
+  id           String   @id
+  fundraiserId String
+  lines        Json // [{ itemId, quantity }]
+  sessionId    String?  @unique // Stripe's ID
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  fundraiser ClubFundraiser @relation(fields: [fundraiserId], references: [id], onDelete: Cascade)
+
+  @@index([fundraiserId, expiresAt])
 }
 
 model ClubPayment {

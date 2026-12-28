@@ -7,7 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test tests/fundraise.test.ts tests/club-money.test.ts"
+    "test": "node --experimental-strip-types --test tests/fundraise.test.ts tests/club-money.test.ts tests/checkout.test.ts tests/stripe.test.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

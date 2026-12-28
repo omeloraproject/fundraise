@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createDonation, createRecord, fetchAllDonations, listAllRecords, updateDonation } from "@/lib/airtable";
+import { takeOffRefund } from "@/lib/donation-refunds";
 import { recordClubPayment, recordClubRefund } from "@/lib/club-payments";
 import { pickPendingMatch, type ConfirmedTransaction } from "@/lib/donationMatching";
 
@@ -165,17 +166,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: true, ignored: "not a gift we have" });
       }
 
-      const refundId = str(data.id) ?? "";
-      const amount = num(data.amount);
-      for (const donation of saved) {
-        const note = `Refund ${refundId}`;
-        if (donation.status === "Refunded" || (refundId && donation.comment?.includes(note))) continue;
-        const partial = String(data.type ?? "").toLowerCase() !== "full" && amount !== null && amount > 0 && amount < donation.value;
-        await updateDonation(donation.id, partial ? {
-          Value: Math.round((donation.value - amount) * 100) / 100,
-          Comment: [donation.comment, `${note}: $${amount} of $${donation.value} given back.`].filter(Boolean).join("\n"),
-        } : { "Refunded At": new Date().toISOString() });
-      }
+      await takeOffRefund(saved, { id: str(data.id) ?? "", dollars: num(data.amount), full: String(data.type ?? "").toLowerCase() === "full" });
       return NextResponse.json({ ok: true, refunded: saved.map((d) => d.id) });
     }
 

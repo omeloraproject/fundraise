@@ -93,7 +93,9 @@ export async function openClubPage(participationId: string) {
       await updateRecord("Team Fundraisers", rows[0].id, { Slug: slug, "Teams History": [participationId] });
     }
 
-    if (!str(fundraiser.fields["Givebutter Code"])) {
+    // Bridge runs the payments for its own fundraisers. Ones on Stripe have no Givebutter form, and must not get one here.
+    const fromBridge = process.env.CLUBS_ENABLED === "1" && await prisma.clubFundraiser.findFirst({ where: { airtableId: fundraiser.id }, select: { id: true } });
+    if (!fromBridge && !str(fundraiser.fields["Givebutter Code"])) {
       const form = await createForm(`${name} for ${projectName}`);
       await updateRecord("Team Fundraisers", fundraiser.id, {
         "Givebutter Campaign ID": form.id,

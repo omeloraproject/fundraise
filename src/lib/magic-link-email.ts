@@ -4,6 +4,8 @@ export type Email = {
   preview: string;
   heading: string;
   body: string;
+  /** A receipt under the body: a label on the left, its value on the right. */
+  rows?: [string, string][];
   /** The 6-digit code, shown large where the button would be. */
   code?: string;
   button: string;
@@ -95,6 +97,18 @@ function codeBlock(code: string, label: string, href: string) {
                       Closed the page? <a href="${href}" target="_blank" style="color: #006ecf">${label}</a>
                     </td>
                   </tr>
+                </table>
+`;
+}
+
+function rowsBlock(rows: [string, string][]) {
+  const cell = "padding: 10px 0; border-bottom: 1px solid #e5e5e5; font-family: Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; vertical-align: top";
+  return `                <!-- Rows -->
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom: 32px; border-top: 1px solid #e5e5e5">
+${rows.map(([label, value]) => `                  <tr>
+                    <td align="left" style="${cell}; padding-right: 16px; color: #666666">${escapeHtml(label)}</td>
+                    <td align="right" style="${cell}; color: #1f1f1f">${escapeHtml(value)}</td>
+                  </tr>`).join("\n")}
                 </table>
 `;
 }
@@ -252,7 +266,7 @@ export function emailHtml(email: Email): string {
                   </tr>
                 </table>
 
-${action}
+${email.rows?.length ? rowsBlock(email.rows) : ""}${action}
                 <!-- Divider -->
                 <table
                   role="presentation"
@@ -313,7 +327,8 @@ ${action}
 /** Plain version, for mail apps that don't show HTML. */
 export function emailText(email: Email): string {
   const action = email.code ? `${email.code}\n\nClosed the page? ${email.button}` : email.button;
-  return `${email.heading}\n\n${email.body}\n\n${action}:\n${email.url}\n\n${email.footer}`;
+  const rows = email.rows?.length ? `${email.rows.map(([label, value]) => `${label}: ${value}`).join("\n")}\n\n` : "";
+  return `${email.heading}\n\n${email.body}\n\n${rows}${action}:\n${email.url}\n\n${email.footer}`;
 }
 
 /** The code people sign in with. `finishing` is for the sign-up form on omelora.org. */

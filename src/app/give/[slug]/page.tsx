@@ -6,17 +6,21 @@ import { BRAND } from "@omelora/sunrise/brand";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { GiveForm } from "@/components/give/GiveForm";
+import { OrderForm } from "@/components/give/OrderForm";
+import { ScanToPay } from "@/components/give/ScanToPay";
 import { ShareButton } from "@/components/give/ShareButton";
 import { getClubFundraiser } from "@/lib/club-fundraiser";
+import { usesStripe } from "@/lib/fundraise/checkout";
 import { clubPageUrl } from "@/lib/fundraise/club-links";
 import { getClubPage } from "@/lib/fundraise/club-pages";
 import { longDate, money } from "@/lib/fundraise/project-data";
 
-type Props = { params: Promise<{ slug: string }> };
-const checkoutUrl = (code: string) => `${(process.env.GIVEBUTTER_CHECKOUT_URL || "https://givebutter.com").replace(/\/$/, "")}/${encodeURIComponent(code)}`;
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ order?: string }> };
+const TROUBLE: Record<string, string> = { short: "Someone else is buying the last ones right now. Pick fewer, or try again in half an hour.", failed: "We couldn't open the checkout just now. You weren't charged. Try again in a minute." };
+const STRIPE_PAYING = "You'll pay by card on Stripe, and we'll show your order right after. You don't need an account.";
 const projectUrl = (key: string) => `${process.env.SITE_URL || BRAND.siteUrl}/projects/${encodeURIComponent(key)}`;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const { slug } = await params;
   const f = await getClubFundraiser(slug), club = f ? null : await getClubPage(slug);
   if (!f && !club) return { title: BRAND.name };
@@ -26,17 +30,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${title} | ${BRAND.name}`, description, openGraph: { title, description, url, images: [new URL(image, url)] }, twitter: { card: "summary_large_image" } };
 }
 
-export default async function GivePage({ params }: Props) {
-  const { slug } = await params;
+export default async function GivePage({ params, searchParams }: Props) {
+  const [{ slug }, { order }] = await Promise.all([params, searchParams]);
   const f = await getClubFundraiser(slug);
   if (f) {
     const cover = { src: f.cover ? `/give/${slug}/cover?v=${f.cover.updatedAt.getTime()}` : `/api/project-photo/${f.project.id}`, alt: f.cover ? `${f.teamName}'s photo` : "" };
-    return <Shell {...describeFundraiser({ ...f, contactEmail: BRAND.email })} cover={cover} project={{ name: f.project.name, summary: f.project.summary, href: projectUrl(f.project.slug || f.project.id) }} action={
+    const stripe = usesStripe(f.kind), page = describeFundraiser({ ...f, contactEmail: BRAND.email });
+    if (stripe) page.footnotes = page.footnotes.map((n) => n.title === "Paying" ? { ...n, text: STRIPE_PAYING } : n);
+    return <Shell {...page} cover={cover} project={{ name: f.project.name, summary: f.project.summary, href: projectUrl(f.project.slug || f.project.id) }} action={
       f.state === "cancelled" ? <Closed title="This fundraiser was cancelled." text={f.collectedCents ? "Everyone who paid will get a refund." : "Nobody was charged."} />
       : f.state === "paused" ? <Paused text={f.collectedCents ? "You can't pay right now. If you already paid and this gets cancelled, we'll refund you." : "You can't pay right now."} />
       : f.state === "over" ? <Closed title={f.kind === "product" ? "Orders are closed." : "This fundraiser is over."} text="Thank you to everyone who helped." />
       : f.state === "sold-out" ? <Closed title="Sold out." text={f.contactEmail ? "Ask the club if more will open up." : "Thank you to everyone who helped."} />
-      : <div className="flex flex-col gap-3">{f.kind === "donation" ? <GiveForm code={f.givebutterCode!} /> : <><FundraiserButton href={checkoutUrl(f.givebutterCode!)}>{f.kind === "ticketed" ? "Get tickets" : "Order now"}</FundraiserButton><p className="text-center text-base text-muted-foreground">You&apos;ll pay on Givebutter, our secure checkout.</p></>}<ShareButton url={clubPageUrl(slug)} /></div>
+      : stripe ? <OrderForm path={`/give/${slug}/pay`} url={`${clubPageUrl(slug)}/pay`} kind={f.kind} trouble={order ? TROUBLE[order] : undefined} items={f.items.map((i) => ({ id: i.id, name: i.name, priceCents: i.priceCents, left: i.quantity === null ? null : Math.max(0, i.quantity - i.sold) }))}><ShareButton url={clubPageUrl(slug)} /></OrderForm>
+      : !f.givebutterCode ? <Closed title="Opening soon." text="Check back in a bit." />
+      : <div className="flex flex-col gap-3">{f.kind === "donation" ? <GiveForm code={f.givebutterCode} /> : <><FundraiserButton href={`/give/${slug}/pay`}>{f.kind === "ticketed" ? "Get tickets" : "Order now"}</FundraiserButton><p className="text-center text-base text-muted-foreground">You&apos;ll pay on Givebutter, our secure checkout.</p></>}<ShareButton url={clubPageUrl(slug)} /><ScanToPay url={`${clubPageUrl(slug)}/pay`} kind={f.kind} /></div>
     } />;
   }
 
