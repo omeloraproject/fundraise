@@ -9,7 +9,7 @@ import { readCart } from "@/lib/fundraise/order";
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params, f = await getClubFundraiser(slug), url = new URL(request.url), page = `/give/${encodeURIComponent(slug)}`;
   if (f?.state !== "open") redirect(page);
-  if (!usesStripe(f.kind)) redirect(f.givebutterCode ? checkoutUrl(f.kind, f.givebutterCode, presetAmount(url.searchParams.get("amount"))) : page);
+  if (!usesStripe(f.kind)) redirect(f.givebutterPath ? checkoutUrl(f.kind, f.givebutterPath, presetAmount(url.searchParams.get("amount"))) : page);
 
   const cart = readCart(url.searchParams, f.items);
   if (!cart.length) redirect(page);

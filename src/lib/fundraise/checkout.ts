@@ -17,8 +17,9 @@ export const buttonFor = (f: { kind: string; buttonText?: string | null }) => f.
  * Where people pay on Givebutter. A gift can open with its amount filled in. Tickets and orders can't:
  * Givebutter has no link that picks items, so /donate opens the list of items right away.
  * Don't use /donate for gifts. It drops the amount.
+ * `path` is the end of the page's address, which Bridge saves. The campaign's code alone is a dead link.
  */
-export function checkoutUrl(kind: string, code: string, amount: string | null = null) {
-  const page = `${BASE}/${encodeURIComponent(code)}`;
+export function checkoutUrl(kind: string, path: string, amount: string | null = null) {
+  const page = `${BASE}/${encodeURIComponent(path)}`;
   return kind === "donation" ? (amount ? `${page}?amount=${amount}` : page) : `${page}/donate`;
 }

@@ -141,6 +141,7 @@ model ClubFundraiser {
   reviewNote      String?
   givebutterId    String?   @unique
   givebutterCode  String?
+  givebutterPath  String? // where people pay, like "riverside-key-club-movie-night-ab12cd". givebutter.com/CODE is a dead link
   airtableId      String?
   publishError    String?
   publishingAt    DateTime? // someone is publishing it right now
