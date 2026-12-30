@@ -10,7 +10,7 @@ import { OrderForm } from "@/components/give/OrderForm";
 import { ScanToPay } from "@/components/give/ScanToPay";
 import { ShareButton } from "@/components/give/ShareButton";
 import { getClubFundraiser } from "@/lib/club-fundraiser";
-import { usesStripe } from "@/lib/fundraise/checkout";
+import { buttonFor, usesStripe } from "@/lib/fundraise/checkout";
 import { clubPageUrl } from "@/lib/fundraise/club-links";
 import { getClubPage } from "@/lib/fundraise/club-pages";
 import { longDate, money } from "@/lib/fundraise/project-data";
@@ -42,9 +42,9 @@ export default async function GivePage({ params, searchParams }: Props) {
       : f.state === "paused" ? <Paused text={f.collectedCents ? "You can't pay right now. If you already paid and this gets cancelled, we'll refund you." : "You can't pay right now."} />
       : f.state === "over" ? <Closed title={f.kind === "product" ? "Orders are closed." : "This fundraiser is over."} text="Thank you to everyone who helped." />
       : f.state === "sold-out" ? <Closed title="Sold out." text={f.contactEmail ? "Ask the club if more will open up." : "Thank you to everyone who helped."} />
-      : stripe ? <OrderForm path={`/give/${slug}/pay`} url={`${clubPageUrl(slug)}/pay`} kind={f.kind} trouble={order ? TROUBLE[order] : undefined} items={f.items.map((i) => ({ id: i.id, name: i.name, priceCents: i.priceCents, left: i.quantity === null ? null : Math.max(0, i.quantity - i.sold) }))}><ShareButton url={clubPageUrl(slug)} /></OrderForm>
+      : stripe ? <OrderForm path={`/give/${slug}/pay`} url={`${clubPageUrl(slug)}/pay`} kind={f.kind} button={buttonFor(f)} trouble={order ? TROUBLE[order] : undefined} items={f.items.map((i) => ({ id: i.id, name: i.name, priceCents: i.priceCents, left: i.quantity === null ? null : Math.max(0, i.quantity - i.sold) }))}><ShareButton url={clubPageUrl(slug)} /></OrderForm>
       : !f.givebutterCode ? <Closed title="Opening soon." text="Check back in a bit." />
-      : <div className="flex flex-col gap-3">{f.kind === "donation" ? <GiveForm code={f.givebutterCode} /> : <><FundraiserButton href={`/give/${slug}/pay`}>{f.kind === "ticketed" ? "Get tickets" : "Order now"}</FundraiserButton><p className="text-center text-base text-muted-foreground">You&apos;ll pay on Givebutter, our secure checkout.</p></>}<ShareButton url={clubPageUrl(slug)} /><ScanToPay url={`${clubPageUrl(slug)}/pay`} kind={f.kind} /></div>
+      : <div className="flex flex-col gap-3">{f.kind === "donation" ? <GiveForm code={f.givebutterCode} /> : <><FundraiserButton href={`/give/${slug}/pay`}>{buttonFor(f)}</FundraiserButton><p className="text-center text-base text-muted-foreground">You&apos;ll pay on Givebutter, our secure checkout.</p></>}<ShareButton url={clubPageUrl(slug)} /><ScanToPay url={`${clubPageUrl(slug)}/pay`} kind={f.kind} /></div>
     } />;
   }
 

@@ -10,6 +10,9 @@ export const stripeReady = () => isLive() || (/^(sk|rk)_test_/.test(stripeKey())
 /** Tickets and orders go through Stripe once its key is set, because it can open on the exact total. Gifts stay on Givebutter. */
 export const usesStripe = (kind: string) => kind !== "donation" && stripeReady();
 
+/** What the button says. The club picks the words in Bridge, which has the same rule. */
+export const buttonFor = (f: { kind: string; buttonText?: string | null }) => f.buttonText?.trim() || (f.kind === "ticketed" ? "Get tickets" : "Order now");
+
 /**
  * Where people pay on Givebutter. A gift can open with its amount filled in. Tickets and orders can't:
  * Givebutter has no link that picks items, so /donate opens the list of items right away.

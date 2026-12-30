@@ -30,6 +30,8 @@ export async function createForm(title: string): Promise<{ id: string; code: str
       settings: [
         { name: "hide_fund", value: true },
         { name: "disable_team_fundraising", value: true },
+        // Tips stay on. Without them, Givebutter charges us a platform fee.
+        { name: "remove_tips_increase_fee", value: false },
       ],
     },
   });

@@ -10,7 +10,7 @@ const money = (cents: number) => new Intl.NumberFormat("en-US", { style: "curren
 const step = "flex size-11 items-center justify-center rounded-full border border-border bg-background disabled:opacity-40";
 
 /** Pick how many. The button and the code both open Stripe on exactly that total. */
-export function OrderForm({ path, url, kind, items, trouble, children }: { path: string; url: string; kind: string; items: Item[]; trouble?: string; children: ReactNode }) {
+export function OrderForm({ path, url, kind, button, items, trouble, children }: { path: string; url: string; kind: string; button: string; items: Item[]; trouble?: string; children: ReactNode }) {
   // With one thing to buy, start with one of it.
   const [picked, setPicked] = useState<Record<string, number>>(() => items.length === 1 && items[0].left !== 0 ? { [items[0].id]: 1 } : {});
   const query = cartQuery(items, picked);
@@ -29,7 +29,7 @@ export function OrderForm({ path, url, kind, items, trouble, children }: { path:
             </span> : null}
           </li>); })}
       </ul>
-      {total ? <><FundraiserButton href={`${path}?${query}`}>{kind === "ticketed" ? "Get tickets" : "Order now"} · {money(total)}</FundraiserButton><p className="text-center text-base text-muted-foreground">You&apos;ll pay on Stripe, our secure checkout.</p></> : <p className="rounded-2xl bg-muted p-4 text-center text-base">Pick how many you want to see the total.</p>}
+      {total ? <><FundraiserButton href={`${path}?${query}`}>{button} · {money(total)}</FundraiserButton><p className="text-center text-base text-muted-foreground">You&apos;ll pay on Stripe, our secure checkout.</p></> : <p className="rounded-2xl bg-muted p-4 text-center text-base">Pick how many you want to see the total.</p>}
       {children}
       {total ? <ScanToPay url={`${url}?${query}`} kind={kind} label={`Scan to pay ${money(total)}`} /> : null}
     </div>
