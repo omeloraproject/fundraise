@@ -50,12 +50,12 @@ export const read = {
   liaisons: () => cachedRecords("Liaisons", { fields: ["Name", "Email"] }),
   liaisonTerms: () => cachedRecords("Liaisons History", { fields: ["Liaison", "Division"] }),
   captains: () => cachedRecords("Captains", { fields: ["Name", "Email"] }),
-  chats: () => cachedRecords("Group Chats", { fields: ["Name", "Region", "School Year", "Link", "Notes"] }),
+  chats: () => cachedRecords("Team Chats", { fields: ["Name", "Region", "School Year", "Link", "Notes"] }),
   captainTerms: () => cachedRecords("Captains History", { fields: ["Captain", "Team", "Access Status"] }),
 };
 
 /** The same tables by name, for the Refresh button. */
 export const ADMIN_TABLES = [
   "Projects", "Recruitments", "Teams History", "Team Fundraisers", "Donations",
-  "Liaisons", "Liaisons History", "Captains", "Captains History", "Advisors", "Advisors History", "Teams", "Group Chats",
+  "Liaisons", "Liaisons History", "Captains", "Captains History", "Advisors", "Advisors History", "Teams", "Team Chats",
 ];
